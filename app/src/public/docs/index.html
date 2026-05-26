@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blue Timeline Processor — Documentation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root { color-scheme: dark; }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background: #0f1117;
+      color: #c9d5f0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      line-height: 1.65;
+      margin: 0;
+    }
+
+    .mono { font-family: 'Fira Code', 'JetBrains Mono', 'Courier New', monospace; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0d1120; }
+    ::-webkit-scrollbar-thumb { background: #2a3a5c; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b5bdb; }
+
+    /* ── Header / nav ── */
+    #top-nav {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(15, 17, 23, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid #1e2a45;
+    }
+
+    /* ── Cards ── */
+    .card {
+      background: #161b2e;
+      border: 1px solid #1e2a45;
+      border-radius: 0.75rem;
+      transition: border-color 0.2s;
+    }
+    .card:hover { border-color: #2e3f6f; }
+
+    .card-inset {
+      background: #0d1120;
+      border: 1px solid #1a2440;
+      border-radius: 0.5rem;
+    }
+
+    /* ── Code blocks ── */
+    pre, code.block {
+      background: #0d1120;
+      border: 1px solid #1e2a45;
+      border-radius: 0.5rem;
+      padding: 1rem 1.25rem;
+      font-family: 'Fira Code', 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: #86efac;
+      overflow-x: auto;
+      white-space: pre;
+      line-height: 1.7;
+    }
+
+    code:not(.block) {
+      font-family: 'Fira Code', monospace;
+      font-size: 0.8em;
+      color: #7dd3fc;
+      background: #0d1120;
+      border: 1px solid #1a2440;
+      padding: 0.1em 0.35em;
+      border-radius: 0.25rem;
+    }
+
+    /* ── Section headings ── */
+    .section-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #3b5bdb;
+      margin-bottom: 0.4rem;
+    }
+
+    h2.section-heading {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-top: 0;
+      margin-bottom: 0.5rem;
+      line-height: 1.3;
+    }
+
+    h3.sub-heading {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #c9d5f0;
+      margin-top: 0;
+      margin-bottom: 0.5rem;
+    }
+
+    .section-intro {
+      font-size: 0.95rem;
+      color: #7c8db5;
+      max-width: 56ch;
+      line-height: 1.7;
+    }
+
+    /* ── Divider ── */
+    .divider { border: none; border-top: 1px solid #1a2235; margin: 0; }
+
+    /* ── Nav link ── */
+    .nav-link {
+      font-size: 0.78rem;
+      color: #7c8db5;
+      text-decoration: none;
+      padding: 0.35rem 0.7rem;
+      border-radius: 0.375rem;
+      transition: color 0.15s, background 0.15s;
+      white-space: nowrap;
+    }
+    .nav-link:hover { color: #c9d5f0; background: #161b2e; }
+
+    /* ── Tool cards ── */
+    .tool-card {
+      background: #161b2e;
+      border: 1px solid #1e2a45;
+      border-radius: 0.75rem;
+      overflow: hidden;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .tool-card:hover { border-color: #3b5bdb; transform: translateY(-2px); }
+
+    /* ── Callout boxes ── */
+    .callout {
+      border-radius: 0.625rem;
+      padding: 1.25rem 1.5rem;
+    }
+    .callout-blue  { background: #080f2a; border: 1px solid #1e3a8a; }
+    .callout-green { background: #041510; border: 1px solid #065f46; }
+    .callout-purple{ background: #100826; border: 1px solid #4c1d95; }
+
+    /* ── API table ── */
+    .api-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .api-table th {
+      text-align: left;
+      padding: 0.6rem 1rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #4a5a8a;
+      background: #0d1120;
+      border-bottom: 1px solid #1e2a45;
+    }
+    .api-table td {
+      padding: 0.65rem 1rem;
+      border-bottom: 1px solid #111827;
+      vertical-align: top;
+      line-height: 1.55;
+    }
+    .api-table tr:last-child td { border-bottom: none; }
+    .api-table tr:hover td { background: #0d1626; }
+    .method-get    { color: #4ade80; }
+    .method-post   { color: #fbbf24; }
+    .path-cell     { font-family: 'Fira Code', monospace; font-size: 0.78rem; color: #7dd3fc; }
+    .desc-cell     { color: #94a3b8; }
+
+    /* ── Epoch diff mockup colours ── */
+    .diff-add { background: rgba(74,222,128,0.07); color: #86efac; }
+    .diff-del { background: rgba(248,113,113,0.07); color: #fca5a5; }
+    .diff-eq  { color: #2d4068; }
+
+    /* ── Smooth scroll ── */
+    html { scroll-behavior: smooth; }
+
+    /* ── Section spacing ── */
+    section { padding: 5rem 0; }
+    section:first-of-type { padding-top: 4rem; }
+
+    /* ── Badge pill ── */
+    .badge {
+      display: inline-flex; align-items: center;
+      padding: 0.15rem 0.6rem;
+      border-radius: 9999px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .badge-blue   { background: #0c1a40; color: #60a5fa; border: 1px solid #1e3a8a; }
+    .badge-green  { background: #052e16; color: #4ade80; border: 1px solid #166534; }
+    .badge-gray   { background: #1a1f2e; color: #94a3b8; border: 1px solid #2d3748; }
+
+    /* ── Architecture SVG container ── */
+    .arch-diagram {
+      background: #0a1020;
+      border: 1px solid #1e2a45;
+      border-radius: 0.75rem;
+      padding: 2rem;
+      overflow: hidden;
+    }
+
+    /* ── Anchor offset (sticky header) ── */
+    [id] { scroll-margin-top: 5rem; }
+
+    /* ── Responsive container ── */
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 1.5rem; }
+
+    @media (max-width: 768px) {
+      h2.section-heading { font-size: 1.3rem; }
+      .nav-links-desktop { display: none; }
+      pre, code.block { font-size: 0.73rem; }
+    }
+
+    /* ── Test row ── */
+    .test-row {
+      display: flex; gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #111827;
+      align-items: flex-start;
+    }
+    .test-row:last-child { border-bottom: none; }
+    .test-num {
+      font-family: 'Fira Code', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #3b5bdb;
+      background: #0c1a40;
+      border: 1px solid #1e3a8a;
+      border-radius: 0.3rem;
+      padding: 0.1rem 0.45rem;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+    }
+
+    /* ── Mini mockup panels ── */
+    .mockup-panel {
+      background: #0a1020;
+      border: 1px solid #1a2440;
+      border-radius: 0.5rem;
+      overflow: hidden;
+      font-size: 0.72rem;
+    }
+    .mockup-header {
+      background: #0d1628;
+      border-bottom: 1px solid #1a2440;
+      padding: 0.4rem 0.75rem;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .mockup-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+    /* ── Gradient text ── */
+    .gradient-text {
+      background: linear-gradient(135deg, #3b5bdb, #60a5fa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* ── Footer ── */
+    footer {
+      background: #080c16;
+      border-top: 1px solid #1e2a45;
+      padding: 2rem 0;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════
+     STICKY HEADER / NAV
+════════════════════════════════════════════ -->
+<nav id="top-nav">
+  <div class="container" style="height:3.5rem; display:flex; align-items:center; gap:1rem;">
+
+    <!-- Logo -->
+    <a href="#overview" style="display:flex;align-items:center;gap:0.6rem;text-decoration:none;flex-shrink:0;">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="docGrad" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#3b5bdb"/>
+            <stop offset="100%" stop-color="#60a5fa"/>
+          </linearGradient>
+        </defs>
+        <rect width="28" height="28" rx="6" fill="#0c1a40"/>
+        <path d="M7 5h10l6 6v12a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2z" fill="url(#docGrad)" opacity="0.9"/>
+        <path d="M17 5v6h6" stroke="#1e3a8a" stroke-width="1" fill="none"/>
+        <line x1="8" y1="15" x2="20" y2="15" stroke="rgba(255,255,255,0.3)" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="8" y1="18.5" x2="17" y2="18.5" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <span style="font-weight:700;font-size:0.9rem;color:#e2e8f0;letter-spacing:-0.01em;">Blue Timeline Processor</span>
+      <span class="badge badge-blue" style="margin-top:1px;">Docs</span>
+    </a>
+
+    <!-- Spacer -->
+    <div style="flex:1;"></div>
+
+    <!-- Nav links (desktop) -->
+    <div class="nav-links-desktop" style="display:flex;align-items:center;gap:0.25rem;overflow-x:auto;">
+      <a href="#overview"     class="nav-link">Overview</a>
+      <a href="#quick-start"  class="nav-link">Quick Start</a>
+      <a href="#architecture" class="nav-link">Architecture</a>
+      <a href="#tools"        class="nav-link">Tools</a>
+      <a href="#epoch-preview" class="nav-link">Epoch Preview</a>
+      <a href="#guarantees"   class="nav-link">Guarantees</a>
+      <a href="#api"          class="nav-link">API</a>
+      <a href="#tests"        class="nav-link">Tests</a>
+      <a href="#limitations"  class="nav-link">Limitations</a>
+    </div>
+
+    <!-- Back to app -->
+    <a href="/" style="
+      margin-left:0.75rem;
+      display:inline-flex;align-items:center;gap:0.4rem;
+      background:linear-gradient(135deg,#3b5bdb,#4c6ef5);
+      color:white;font-size:0.78rem;font-weight:600;
+      padding:0.35rem 0.85rem;border-radius:0.5rem;
+      text-decoration:none;white-space:nowrap;flex-shrink:0;
+      transition:opacity 0.15s;
+    " onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1L1 6l5 5M1 6h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Dashboard
+    </a>
+  </div>
+</nav>
+
+
+<!-- ═══════════════════════════════════════════
+     HERO BAND
+════════════════════════════════════════════ -->
+<div style="background:linear-gradient(180deg,#0a1020 0%,#0f1117 100%);border-bottom:1px solid #1e2a45;padding:3.5rem 0 3rem;">
+  <div class="container" style="text-align:center;">
+    <div class="section-label" style="justify-content:center;display:flex;margin-bottom:0.75rem;">Technical Reference</div>
+    <h1 style="font-size:2.4rem;font-weight:800;color:#e2e8f0;margin:0 0 0.75rem;line-height:1.2;letter-spacing:-0.025em;">
+      Blue Timeline Processor
+    </h1>
+    <p style="font-size:1.05rem;color:#7c8db5;max-width:52ch;margin:0 auto 1.5rem;line-height:1.7;">
+      A deterministic, convergent multi-party document processor.
+      Independent sessions always produce byte-identical state — provably.
+    </p>
+    <div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;">
+      <a href="#quick-start" style="
+        background:linear-gradient(135deg,#3b5bdb,#4c6ef5);
+        color:white;font-size:0.85rem;font-weight:600;
+        padding:0.55rem 1.3rem;border-radius:0.5rem;text-decoration:none;
+        transition:opacity 0.15s;display:inline-flex;align-items:center;gap:0.4rem;
+      " onmouseover="this.style.opacity='0.88'" onmouseout="this.style.opacity='1'">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><polygon points="3,2 12,7 3,12" fill="currentColor"/></svg>
+        Quick Start
+      </a>
+      <a href="#api" style="
+        background:transparent;color:#7c8db5;font-size:0.85rem;font-weight:600;
+        padding:0.55rem 1.3rem;border-radius:0.5rem;text-decoration:none;
+        border:1px solid #2a3658;transition:all 0.15s;
+        display:inline-flex;align-items:center;gap:0.4rem;
+      " onmouseover="this.style.background='#161b2e';this.style.color='#c9d5f0'" onmouseout="this.style.background='transparent';this.style.color='#7c8db5'">
+        API Reference
+      </a>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════
+     MAIN CONTENT
+════════════════════════════════════════════ -->
+<main class="container" style="padding-top:0;">
+
+
+<!-- ─────────────────────────────────────────
+     SECTION 1 — OVERVIEW
+───────────────────────────────────────── -->
+<section id="overview">
+  <div class="section-label">1 — Overview</div>
+  <h2 class="section-heading">What is this system?</h2>
+  <p class="section-intro" style="max-width:70ch;">
+    Blue Timeline Processor demonstrates how multiple independent parties can each write to their own
+    private, append-only stream of actions and always arrive at <em>byte-identical</em> document state —
+    without ever needing to communicate directly with one another.
+    The convergence guarantee is enforced by a deterministic three-tier sort applied at epoch-processing time:
+    entries are ordered first by causal dependency, then by channel priority, then by a hash-based tiebreaker,
+    so any two sessions that consume the same entries will produce exactly the same result,
+    regardless of batch size, processing time, or network conditions.
+    A SHA-256 hash of the resulting state acts as the cryptographic receipt.
+  </p>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-top:2.5rem;">
+
+    <div class="card" style="padding:1.25rem 1.5rem;">
+      <div style="font-size:1.5rem;margin-bottom:0.5rem;">📋</div>
+      <div style="font-weight:600;color:#e2e8f0;font-size:0.9rem;margin-bottom:0.35rem;">Append-only timelines</div>
+      <div style="font-size:0.8rem;color:#4a5a8a;line-height:1.6;">Each participant owns a private, tamper-proof stream. Entries can only be added — never removed or edited.</div>
+    </div>
+
+    <div class="card" style="padding:1.25rem 1.5rem;">
+      <div style="font-size:1.5rem;margin-bottom:0.5rem;">⚙️</div>
+      <div style="font-weight:600;color:#e2e8f0;font-size:0.9rem;margin-bottom:0.35rem;">Deterministic processing</div>
+      <div style="font-size:0.8rem;color:#4a5a8a;line-height:1.6;">Every epoch applies a fixed ordering algorithm. Same entries → same order → same state, always.</div>
+    </div>
+
+    <div class="card" style="padding:1.25rem 1.5rem;">
+      <div style="font-size:1.5rem;margin-bottom:0.5rem;">🔀</div>
+      <div style="font-weight:600;color:#e2e8f0;font-size:0.9rem;margin-bottom:0.35rem;">Multi-session convergence</div>
+      <div style="font-size:0.8rem;color:#4a5a8a;line-height:1.6;">Run two completely independent sessions. When both have processed the same entries, their state hashes are identical.</div>
+    </div>
+
+    <div class="card" style="padding:1.25rem 1.5rem;">
+      <div style="font-size:1.5rem;margin-bottom:0.5rem;">🔐</div>
+      <div style="font-weight:600;color:#e2e8f0;font-size:0.9rem;margin-bottom:0.35rem;">Cryptographic proof</div>
+      <div style="font-size:0.8rem;color:#4a5a8a;line-height:1.6;">Each epoch's resulting state is hashed with SHA-256. The hash is the receipt — unforgeable, instant to verify.</div>
+    </div>
+
+  </div>
+</section>
+
+<hr class="divider" />
+
+
+<!-- ─────────────────────────────────────────
+     SECTION 2 — QUICK START
+───────────────────────────────────────── -->
+<section id="quick-start">
+  <div class="section-label">2 — Quick Start</div>
+  <h2 class="section-heading">Run the app in four commands</h2>
+  <p class="section-intro">Requires Node.js 22 and Docker Desktop. Open a terminal in the <code>app/</code> folder:</p>
+
+  <pre style="margin-top:1.5rem;">docker compose up -d postgres
+npm install
+npm run db:migrate
+npm run dev</pre>
+
+  <p style="font-size:0.85rem;color:#4a5a8a;margin-top:1rem;">
+    To stop: press <code>Ctrl+C</code>, then <code>docker compose down</code>.
+  </p>
+
+  <div style="margin-top:2rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;">
+
+    <a href="/" style="text-decoration:none;">
+      <div class="card" style="padding:1.1rem 1.4rem;display:flex;align-items:center;gap:0.9rem;cursor:pointer;">
+        <div style="width:2.25rem;height:2.25rem;border-radius:0.5rem;background:linear-gradient(135deg,#3b5bdb,#4c6ef5);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2" stroke="white" stroke-width="1.5"/><line x1="5" y1="6" x2="11" y2="6" stroke="white" stroke-width="1.2" stroke-linecap="round"/><line x1="5" y1="9" x2="9" y2="9" stroke="white" stroke-width="1.2" stroke-linecap="round"/></svg>
+        </div>
+        <div>
+          <div style="font-weight:600;color:#e2e8f0;font-size:0.88rem;">Dashboard</div>
+          <div style="font-size:0.75rem;color:#4a5a8a;font-family:'Fira Code',monospace;">localhost:3000/</div>
+        </div>
+        <div style="margin-left:auto;color:#3b5bdb;">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 7h8M7.5 3.5L11 7l-3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+    </a>
+
+    <a href="/demo.html" style="text-decoration:none;">
+      <div class="card" style="padding:1.1rem 1.4rem;display:flex;align-items:center;gap:0.9rem;cursor:pointer;">
+        <div style="width:2.25rem;height:2.25rem;border-radius:0.5rem;background:linear-gradient(135deg,#0d9488,#2dd4bf);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.5" stroke="white" stroke-width="1.5"/><path d="M5.5 8h5M8 5.5v5" stroke="white" stroke-width="1.3" stroke-linecap="round"/></svg>
+        </div>
+        <div>
+          <div style="font-weight:600;color:#e2e8f0;font-size:0.88rem;">Live Demo</div>
+          <div style="font-size:0.75rem;color:#4a5a8a;font-family:'Fira Code',monospace;">localhost:3000/demo.html</div>
+        </div>
+        <div style="margin-left:auto;color:#3b5bdb;">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 7h8M7.5 3.5L11 7l-3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+    </a>
+
+    <a href="/stepper.html" style="text-decoration:none;">
+      <div class="card" style="padding:1.1rem 1.4rem;display:flex;align-items:center;gap:0.9rem;cursor:pointer;">
+        <div style="width:2.25rem;height:2.25rem;border-radius:0.5rem;background:linear-gradient(135deg,#7c3aed,#a78bfa);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="4" cy="8" r="1.5" fill="white"/><circle cx="8" cy="8" r="1.5" fill="white" fill-opacity="0.7"/><circle cx="12" cy="8" r="1.5" fill="white" fill-opacity="0.4"/><line x1="5.5" y1="8" x2="6.5" y2="8" stroke="white" stroke-width="1.2"/><line x1="9.5" y1="8" x2="10.5" y2="8" stroke="white" stroke-width="1.2"/></svg>
+        </div>
+        <div>
+          <div style="font-weight:600;color:#e2e8f0;font-size:0.88rem;">Stepper</div>
+          <div style="font-size:0.75rem;color:#4a5a8a;font-family:'Fira Code',monospace;">localhost:3000/stepper.html</div>
+        </div>
+        <div style="margin-left:auto;color:#3b5bdb;">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 7h8M7.5 3.5L11 7l-3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+    </a>
+
+  </div>
+</section>
+
+<hr class="divider" />
+
+
+<!-- ─────────────────────────────────────────
+     SECTION 3 — ARCHITECTURE
+───────────────────────────────────────── -->
+<section id="architecture">
+  <div class="section-label">3 — Architecture</div>
+  <h2 class="section-heading">How it works</h2>
+  <p class="section-intro">
+    Each participant appends entries to their own private timeline.
+    An epoch processes all pending entries, orders them deterministically, and produces a state snapshot with a hash.
+    Two independent sessions consuming the same entries always converge to the same hash.
+  </p>
+
+  <div class="arch-diagram" style="margin-top:2rem;">
+    <svg viewBox="0 0 760 380" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:760px;display:block;margin:0 auto;" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+
+      <!-- Background grid lines -->
+      <line x1="0" y1="190" x2="760" y2="190" stroke="#0d1526" stroke-width="1"/>
+
+      <!-- ── Alice Timeline ── -->
+      <rect x="20" y="30" width="130" height="64" rx="8" fill="#0d1626" stroke="#1e3a8a" stroke-width="1.5"/>
+      <text x="85" y="50" text-anchor="middle" fill="#60a5fa" font-size="9" font-weight="700" letter-spacing="0.08em" text-transform="uppercase">ALICE TIMELINE</text>
+      <text x="85" y="66" text-anchor="middle" fill="#4a5a8a" font-size="8.5">append-only log</text>
+      <text x="85" y="82" text-anchor="middle" fill="#2a3a5c" font-size="8" font-family="'Fira Code',monospace">seq: 0→1→2→3…</text>
+
+      <!-- Alice timeline entries visual -->
+      <rect x="27" y="98" width="22" height="18" rx="3" fill="#0c1a40" stroke="#1e3a8a" stroke-width="1"/>
+      <text x="38" y="111" text-anchor="middle" fill="#60a5fa" font-size="7" font-family="'Fira Code',monospace">e1</text>
+      <rect x="53" y="98" width="22" height="18" rx="3" fill="#0c1a40" stroke="#1e3a8a" stroke-width="1"/>
+      <text x="64" y="111" text-anchor="middle" fill="#60a5fa" font-size="7" font-family="'Fira Code',monospace">e2</text>
+      <rect x="79" y="98" width="22" height="18" rx="3" fill="#0c1a40" stroke="#1e3a8a" stroke-width="1"/>
+      <text x="90" y="111" text-anchor="middle" fill="#60a5fa" font-size="7" font-family="'Fira Code',monospace">e3</text>
+      <text x="112" y="111" fill="#2a3a5c" font-size="10" font-family="'Fira Code',monospace">…</text>
+
+      <!-- ── Bob Timeline ── -->
+      <rect x="20" y="160" width="130" height="64" rx="8" fill="#0d2016" stroke="#065f46" stroke-width="1.5"/>
+      <text x="85" y="180" text-anchor="middle" fill="#4ade80" font-size="9" font-weight="700" letter-spacing="0.08em">BOB TIMELINE</text>
+      <text x="85" y="196" text-anchor="middle" fill="#4a5a8a" font-size="8.5">append-only log</text>
+      <text x="85" y="212" text-anchor="middle" fill="#2a3a5c" font-size="8" font-family="'Fira Code',monospace">seq: 0→1→2→3…</text>
+
+      <rect x="27" y="228" width="22" height="18" rx="3" fill="#052e16" stroke="#065f46" stroke-width="1"/>
+      <text x="38" y="241" text-anchor="middle" fill="#4ade80" font-size="7" font-family="'Fira Code',monospace">e1</text>
+      <rect x="53" y="228" width="22" height="18" rx="3" fill="#052e16" stroke="#065f46" stroke-width="1"/>
+      <text x="64" y="241" text-anchor="middle" fill="#4ade80" font-size="7" font-family="'Fira Code',monospace">e2</text>
+      <rect x="79" y="228" width="22" height="18" rx="3" fill="#052e16" stroke="#065f46" stroke-width="1"/>
+      <text x="90" y="241" text-anchor="middle" fill="#4ade80" font-size="7" font-family="'Fira Code',monospace">e3</text>
+      <text x="112" y="241" fill="#2a3a5c" font-size="10" font-family="'Fira Code',monospace">…</text>
+
+      <!-- ── Arrows from timelines to processor ── -->
+      <!-- Alice → Processor -->
+      <defs>
+        <marker id="arrowBlue" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M0,0 L0,7 L7,3.5 z" fill="#3b5bdb"/>
+        </marker>
+        <marker id="arrowGreen" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M0,0 L0,7 L7,3.5 z" fill="#4ade80"/>
+        </marker>
+        <marker id="arrowGray" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M0,0 L0,7 L7,3.5 z" fill="#3b5bdb"/>
+        </marker>
+        <marker id="arrowGray2" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M0,0 L0,7 L7,3.5 z" fill="#4a5a8a"/>
+        </marker>
+      </defs>
+      <path d="M150,62 Q195,62 195,130 Q195,190 230,190" stroke="#3b5bdb" stroke-width="1.5" fill="none" marker-end="url(#arrowBlue)" stroke-dasharray="4,3"/>
+      <path d="M150,192 Q195,192 195,190 Q195,188 230,190" stroke="#4ade80" stroke-width="1.5" fill="none" marker-end="url(#arrowGreen)" stroke-dasharray="4,3"/>
+
+      <!-- ── Session Processor ── -->
+      <rect x="230" y="155" width="145" height="72" rx="8" fill="#100826" stroke="#4c1d95" stroke-width="1.5"/>
+      <text x="302" y="176" text-anchor="middle" fill="#a78bfa" font-size="9" font-weight="700" letter-spacing="0.07em">SESSION PROCESSOR</text>
+      <text x="302" y="192" text-anchor="middle" fill="#4a5a8a" font-size="8">merge &amp; sort entries</text>
+      <!-- Sort tiers -->
+      <rect x="242" y="200" width="40" height="14" rx="3" fill="#0c0820" stroke="#4c1d95" stroke-width="1"/>
+      <text x="262" y="211" text-anchor="middle" fill="#7c3aed" font-size="7">causal</text>
+      <rect x="286" y="200" width="42" height="14" rx="3" fill="#0c0820" stroke="#4c1d95" stroke-width="1"/>
+      <text x="307" y="211" text-anchor="middle" fill="#7c3aed" font-size="7">priority</text>
+      <rect x="332" y="200" width="34" height="14" rx="3" fill="#0c0820" stroke="#4c1d95" stroke-width="1"/>
+      <text x="349" y="211" text-anchor="middle" fill="#7c3aed" font-size="7">hash tie</text>
+
+      <!-- Sort labels -->
+      <text x="262" y="225" text-anchor="middle" fill="#2a1a40" font-size="6.5">tier 1</text>
+      <text x="307" y="225" text-anchor="middle" fill="#2a1a40" font-size="6.5">tier 2</text>
+      <text x="349" y="225" text-anchor="middle" fill="#2a1a40" font-size="6.5">tier 3</text>
+
+      <!-- ── Arrow Processor → Epoch ── -->
+      <path d="M375,191 L415,191" stroke="#3b5bdb" stroke-width="1.5" fill="none" marker-end="url(#arrowGray)"/>
+
+      <!-- ── Epoch ── -->
+      <rect x="415" y="155" width="120" height="72" rx="8" fill="#0c1a2e" stroke="#1e3a8a" stroke-width="1.5"/>
+      <text x="475" y="176" text-anchor="middle" fill="#60a5fa" font-size="9" font-weight="700" letter-spacing="0.07em">EPOCH</text>
+      <text x="475" y="192" text-anchor="middle" fill="#4a5a8a" font-size="8">processing round</text>
+      <text x="475" y="206" text-anchor="middle" fill="#2a3a5c" font-size="7.5" font-family="'Fira Code',monospace">apply operations</text>
+      <text x="475" y="218" text-anchor="middle" fill="#2a3a5c" font-size="7.5" font-family="'Fira Code',monospace">snapshot state</text>
+
+      <!-- ── Arrow Epoch → Snapshot ── -->
+      <path d="M535,191 L575,191" stroke="#3b5bdb" stroke-width="1.5" fill="none" marker-end="url(#arrowGray)"/>
+
+      <!-- ── State Snapshot ── -->
+      <rect x="575" y="148" width="130" height="86" rx="8" fill="#051a10" stroke="#065f46" stroke-width="1.5"/>
+      <text x="640" y="169" text-anchor="middle" fill="#4ade80" font-size="9" font-weight="700" letter-spacing="0.07em">STATE SNAPSHOT</text>
+      <text x="640" y="183" text-anchor="middle" fill="#4a5a8a" font-size="8">after epoch N</text>
+      <!-- Hash pill -->
+      <rect x="590" y="190" width="100" height="18" rx="4" fill="#040d08" stroke="#065f46" stroke-width="1"/>
+      <text x="640" y="203" text-anchor="middle" fill="#4ade80" font-size="7.5" font-family="'Fira Code',monospace">SHA-256 hash</text>
+      <!-- BlueId label -->
+      <text x="640" y="221" text-anchor="middle" fill="#1a6040" font-size="7">BlueId = fingerprint of state</text>
+
+      <!-- ── Two Sessions converge label ── -->
+      <text x="640" y="260" text-anchor="middle" fill="#3b5bdb" font-size="8.5" font-weight="600">Two sessions → same hash</text>
+
+      <!-- Session A indicator -->
+      <rect x="585" y="268" width="50" height="16" rx="3" fill="#0c1a40" stroke="#1e3a8a" stroke-width="1"/>
+      <text x="610" y="280" text-anchor="middle" fill="#60a5fa" font-size="7.5">session A</text>
+      <!-- Session B indicator -->
+      <rect x="645" y="268" width="50" height="16" rx="3" fill="#052e16" stroke="#065f46" stroke-width="1"/>
+      <text x="670" y="280" text-anchor="middle" fill="#4ade80" font-size="7.5">session B</text>
+
+      <!-- Convergence equals sign -->
+      <text x="640" y="302" text-anchor="middle" fill="#3b5bdb" font-size="11" font-weight="700">≡ identical</text>
+
+      <!-- ── Flow label ── -->
+      <text x="302" y="148" text-anchor="middle" fill="#2a1a50" font-size="8" letter-spacing="0.05em">reads &amp; merges entries from all timelines</text>
+
+      <!-- ── Labels above boxes ── -->
+      <text x="85" y="22" text-anchor="middle" fill="#1e2a45" font-size="8" letter-spacing="0.06em">INPUTS</text>
+      <text x="302" y="148" text-anchor="middle" fill="#2a1a50" font-size="8" letter-spacing="0.06em"></text>
+      <text x="475" y="148" text-anchor="middle" fill="#1e2a45" font-size="8" letter-spacing="0.06em">PROCESSING</text>
+      <text x="640" y="140" text-anchor="middle" fill="#1e2a45" font-size="8" letter-spacing="0.06em">OUTPUT</text>
+
+    </svg>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0.75rem;margin-top:1.5rem;">
+    <div style="font-size:0.8rem;color:#4a5a8a;background:#0a1020;border:1px solid #1a2440;border-radius:0.5rem;padding:0.85rem 1rem;line-height:1.6;">
+      <span style="color:#7dd3fc;font-weight:600;">Causal sort (tier 1)</span> — if entry B names entry A as a dependency, A always comes first.
+    </div>
+    <div style="font-size:0.8rem;color:#4a5a8a;background:#0a1020;border:1px solid #1a2440;border-radius:0.5rem;padding:0.85rem 1rem;line-height:1.6;">
+      <span style="color:#a78bfa;font-weight:600;">Channel priority (tier 2)</span> — when multiple channels contribute at the same causal depth, lower channel index wins.
+    </div>
+    <div style="font-size:0.8rem;color:#4a5a8a;background:#0a1020;border:1px solid #1a2440;border-radius:0.5rem;padding:0.85rem 1rem;line-height:1.6;">
+      <span style="color:#fbbf24;font-weight:600;">Hash tiebreaker (tier 3)</span> — lexicographic comparison of entry hashes. No random ordering, ever.
+    </div>
+  </div>
+</section>
+
+<hr class="divider" />
+
+
+<!-- ─────────────────────────────────────────
+     SECTION 4 — THE THREE TOOLS
+───────────────────────────────────────── -->
+<section id="tools">
+  <div class="section-label">4 — The Three Tools</div>
+  <h2 class="section-heading">Interactive interfaces</h2>
+  <p class="section-intro">The app ships three browser-based tools. Each addresses a different level of interaction.</p>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;margin-top:2rem;">
+
+    <!-- ── Dashboard ── -->
+    <div class="tool-card">
+      <div style="padding:1.25rem 1.4rem 0.9rem;">
+        <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.9rem;">
+          <div style="width:2.5rem;height:2.5rem;border-radius:0.625rem;background:linear-gradient(135deg,#3b5bdb,#4c6ef5);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="2" y="2" width="14" height="14" rx="2.5" stroke="white" stroke-width="1.5"/><line x1="5" y1="7" x2="13" y2="7" stroke="white" stroke-width="1.3" stroke-linecap="round"/><line x1="5" y1="10.5" x2="10" y2="10.5" stroke="white" stroke-width="1.3" stroke-linecap="round"/></svg>
+          </div>
+          <div>
+            <div style="font-weight:700;color:#e2e8f0;font-size:1rem;">Dashboard</div>
+            <a href="/" style="font-size:0.75rem;color:#3b5bdb;font-family:'Fira Code',monospace;text-decoration:none;">localhost:3000/</a>
+          </div>
+        </div>
+        <p style="font-size:0.82rem;color:#7c8db5;line-height:1.65;margin:0 0 1rem;">Full control panel: create documents, manage timelines, run sessions, inspect epochs, and verify convergence — all in one place.</p>
+      </div>
+
+      <!-- Mini mockup: Dashboard documents + epoch panel -->
+      <div class="mockup-panel" style="margin:0 1rem 1.25rem;">
+        <div class="mockup-header">
+          <div class="mockup-dot" style="background:#3b5bdb;"></div>
+          <div class="mockup-dot" style="background:#1e2a45;"></div>
+          <div class="mockup-dot" style="background:#1e2a45;"></div>
+          <span style="color:#4a5a8a;font-size:0.65rem;margin-left:0.25rem;">Blue Contracts</span>
+        </div>
+        <div style="padding:0.6rem 0.75rem;">
+          <!-- Document card row -->
+          <div style="background:#0d1626;border:1px solid #1e2a45;border-radius:0.375rem;padding:0.55rem 0.7rem;margin-bottom:0.5rem;display:flex;align-items:center;gap:0.5rem;">
+            <div style="flex:1;">
+              <div style="font-size:0.7rem;font-weight:600;color:#c9d5f0;">Demo Contract</div>
+              <div style="font-size:0.62rem;color:#3b4a6b;font-family:'Fira Code',monospace;">2 sessions · 3 epochs</div>
+            </div>
+            <div style="display:flex;gap:0.3rem;">
+              <div style="background:#0c1a40;border:1px solid #1e3a8a;border-radius:0.3rem;padding:0.15rem 0.4rem;font-size:0.62rem;color:#60a5fa;">Join</div>
+              <div style="background:#0c1a40;border:1px solid #1e3a8a;border-radius:0.3rem;padding:0.15rem 0.4rem;font-size:0.62rem;color:#60a5fa;display:flex;align-items:center;gap:0.2rem;">
+                <svg width="8" height="8" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="3.5" stroke="#60a5fa" stroke-width="1.2"/><circle cx="5" cy="5" r="1.2" fill="#60a5fa"/></svg>
+              </div>
+            </div>
+          </div>
+          <!-- Epoch panel below -->
+          <div style="background:#070f1c;border:1px solid #1a2a3e;border-radius:0.375rem;overflow:hidden;">
+            <div style="background:#0a1628;border-bottom:1px solid #1a2a3e;padding:0.3rem 0.5rem;display:flex;gap:0.5rem;align-items:center;">
+              <span style="font-size:0.6rem;color:#60a5fa;font-weight:600;">EPOCHS</span>
+              <span style="margin-left:auto;font-size:0.6rem;color:#2a3a5c;">Track latest ☑</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;min-height:60px;">
+              <!-- Left: epoch list -->
+              <div style="border-right:1px solid #0c1525;padding:0.3rem 0;">
+                <div style="padding:0.25rem 0.4rem;border-left:2px solid #3b5bdb;background:#0f1e36;display:flex;align-items:center;gap:0.3rem;">
+                  <span style="font-size:0.6rem;font-family:'Fira Code',monospace;color:#60a5fa;">#3</span>
+                  <span style="font-size:0.6rem;color:#94a3b8;">increment</span>
+                </div>
+                <div style="padding:0.25rem 0.4rem;display:flex;align-items:center;gap:0.3rem;">
+                  <span style="font-size:0.6rem;font-family:'Fira Code',monospace;color:#2d4068;">#2</span>
+                  <span style="font-size:0.6rem;color:#4a5a8a;">add_note</span>
+                </div>
+                <div style="padding:0.25rem 0.4rem;display:flex;align-items:center;gap:0.3rem;">
+                  <span style="font-size:0.6rem;font-family:'Fira Code',monospace;color:#2d4068;">#0</span>
+                  <span style="font-size:0.6rem;color:#4a5a8a;">initial state</span>
+                </div>
+              </div>
+              <!-- Right: diff pane -->
+              <div style="padding:0.3rem 0.4rem;font-family:'Fira Code',monospace;font-size:0.58rem;line-height:1.6;">
+                <div style="color:#4a5a8a;margin-bottom:0.15rem;">Diff</div>
+                <div class="diff-del" style="padding:0 0.2rem;border-radius:2px;">- counter: 2</div>
+                <div class="diff-add" style="padding:0 0.2rem;border-radius:2px;">+ counter: 3</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Live Demo ── -->
+    <div class="tool-card">
+      <div style="padding:1.25rem 1.4rem 0.9rem;">
+        <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.9rem;">
+          <div style="width:2.5rem;height:2.5rem;border-radius:0.625rem;background:linear-gradient(135deg,#0d9488,#2dd4bf);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 9h12M9 3v12" stroke="white" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div>
+            <div style="font-weight:700;color:#e2e8f0;font-size:1rem;">Live Demo</div>
+            <a href="/demo.html" style="font-size:0.75rem;color:#0d9488;font-family:'Fira Code',monospace;text-decoration:none;">localhost:3000/demo.html</a>
+          </div>
+        </div>
+        <p style="font-size:0.82rem;color:#7c8db5;line-height:1.65;margin:0 0 1rem;">Two-party contract negotiation. Alice (client) and Bob (vendor) each contribute actions. Every click processes both sessions and shows the convergence result.</p>
+      </div>
+
+      <!-- Mini mockup: Alice/Bob columns -->
+      <div class="mockup-panel" style="margin:0 1rem 1.25rem;">
+        <div class="mockup-header">
+          <div class="mockup-dot" style="background:#0d9488;"></div>
+          <div class="mockup-dot" style="background:#1e2a45;"></div>
+          <span style="color:#4a5a8a;font-size:0.65rem;margin-left:0.25rem;">Multi-party Convergence Demo</span>
+        </div>
+        <div style="padding:0.6rem 0.75rem;">
+          <!-- Status bar -->
+          <div style="display:flex;gap:0.4rem;margin-bottom:0.5rem;align-items:center;">
+            <div style="flex:1;background:#0c1a40;border:1px solid #1e3a8a;border-radius:0.3rem;padding:0.2rem 0.4rem;font-size:0.6rem;font-family:'Fira Code',monospace;color:#60a5fa;">alice: a3f8…</div>
+            <div style="font-size:0.65rem;color:#4ade80;font-weight:700;">≡</div>
+            <div style="flex:1;background:#052e16;border:1px solid #065f46;border-radius:0.3rem;padding:0.2rem 0.4rem;font-size:0.6rem;font-family:'Fira Code',monospace;color:#4ade80;">bob: a3f8…</div>
+          </div>
+          <!-- Two columns -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.4rem;">
+            <!-- Alice column -->
+            <div style="background:#060f1c;border:1px solid #0c1a40;border-radius:0.3rem;padding:0.4rem;">
+              <div style="font-size:0.62rem;font-weight:600;color:#60a5fa;margin-bottom:0.3rem;">Alice</div>
+              <div style="background:#0c1a40;border:1px solid #1e3a8a;border-radius:0.25rem;padding:0.2rem 0.3rem;font-size:0.58rem;color:#94a3b8;margin-bottom:0.25rem;">+ Increment</div>
+              <div style="background:#0c1a40;border:1px solid #1e3a8a;border-radius:0.25rem;padding:0.2rem 0.3rem;font-size:0.58rem;color:#94a3b8;">+ Add Note</div>
+            </div>
+            <!-- Bob column -->
+            <div style="background:#06100a;border:1px solid #065f46;border-radius:0.3rem;padding:0.4rem;">
+              <div style="font-size:0.62rem;font-weight:600;color:#4ade80;margin-bottom:0.3rem;">Bob</div>
+              <div style="background:#052e16;border:1px solid #065f46;border-radius:0.25rem;padding:0.2rem 0.3rem;font-size:0.58rem;color:#94a3b8;margin-bottom:0.25rem;">+ Set Title</div>
+              <div style="background:#052e16;border:1px solid #065f46;border-radius:0.25rem;padding:0.2rem 0.3rem;font-size:0.58rem;color:#94a3b8;">+ Add Note</div>
+            </div>
+          </div>
+          <div style="text-align:center;margin-top:0.5rem;font-size:0.62rem;color:#4ade80;font-weight:600;">✓ Converged</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Stepper ── -->
+    <div class="tool-card">
+      <div style="padding:1.25rem 1.4rem 0.9rem;">
+        <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.9rem;">
+          <div style="width:2.5rem;height:2.5rem;border-radius:0.625rem;background:linear-gradient(135deg,#7c3aed,#a78bfa);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="4.5" cy="9" r="2" fill="white"/><circle cx="9" cy="9" r="2" fill="white" fill-opacity="0.65"/><circle cx="13.5" cy="9" r="2" fill="white" fill-opacity="0.35"/><line x1="6.5" y1="9" x2="7" y2="9" stroke="white" stroke-width="1.4"/><line x1="11" y1="9" x2="11.5" y2="9" stroke="white" stroke-width="1.4"/></svg>
+          </div>
+          <div>
+            <div style="font-weight:700;color:#e2e8f0;font-size:1rem;">Stepper</div>
+            <a href="/stepper.html" style="font-size:0.75rem;color:#7c3aed;font-family:'Fira Code',monospace;text-decoration:none;">localhost:3000/stepper.html</a>
+          </div>
+        </div>
+        <p style="font-size:0.82rem;color:#7c8db5;line-height:1.65;margin:0 0 1rem;">Guided three-step wizard: define a document in YAML, configure participants per channel, then execute operations and watch the epoch history grow.</p>
+      </div>
+
+      <!-- Mini mockup: Three-step wizard -->
+      <div class="mockup-panel" style="margin:0 1rem 1.25rem;">
+        <div class="mockup-header">
+          <div class="mockup-dot" style="background:#7c3aed;"></div>
+          <div class="mockup-dot" style="background:#1e2a45;"></div>
+          <span style="color:#4a5a8a;font-size:0.65rem;margin-left:0.25rem;">Document Stepper</span>
+        </div>
+        <div style="padding:0.6rem 0.75rem;">
+          <!-- Step indicator -->
+          <div style="display:flex;align-items:center;gap:0;margin-bottom:0.6rem;">
+            <div style="background:#7c3aed;border-radius:50%;width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-size:0.6rem;color:white;font-weight:700;flex-shrink:0;">1</div>
+            <div style="flex:1;height:2px;background:linear-gradient(90deg,#7c3aed,#4c1d95);"></div>
+            <div style="background:#4c1d95;border-radius:50%;width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-size:0.6rem;color:#a78bfa;font-weight:700;flex-shrink:0;">2</div>
+            <div style="flex:1;height:2px;background:#1e2a45;"></div>
+            <div style="background:#0d1120;border:1px solid #2a3658;border-radius:50%;width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-size:0.6rem;color:#4a5a8a;font-weight:700;flex-shrink:0;">3</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:0.58rem;color:#4a5a8a;margin-bottom:0.6rem;">
+            <span style="color:#a78bfa;">Define</span><span>Configure</span><span>Run</span>
+          </div>
+          <!-- YAML editor mockup -->
+          <div style="background:#050c18;border:1px solid #1a2440;border-radius:0.3rem;padding:0.45rem 0.5rem;font-family:'Fira Code',monospace;font-size:0.6rem;line-height:1.65;">
+            <div style="color:#7dd3fc;">state:</div>
+            <div style="color:#4a5a8a;padding-left:0.6rem;">counter: <span style="color:#fbbf24;">0</span></div>
+            <div style="color:#4a5a8a;padding-left:0.6rem;">notes: <span style="color:#86efac;">[]</span></div>
+            <div style="color:#7dd3fc;margin-top:0.2rem;">channels:</div>
+            <div style="color:#4a5a8a;padding-left:0.6rem;">- <span style="color:#60a5fa;">alice</span></div>
+            <div style="color:#4a5a8a;padding-left:0.6rem;">- <span style="color:#4ade80;">bob</span></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.5rem;">
+            <div style="font-size:0.6rem;background:#052e16;border:1px solid #065f46;border-radius:0.25rem;padding:0.1rem 0.35rem;color:#4ade80;">✓ Parsed OK</div>
+            <div style="font-size:0.6rem;background:linear-gradient(135deg,#7c3aed,#a78bfa);border-radius:0.25rem;padding:0.15rem 0.5rem;color:white;">Next →</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<hr class="divider" />
+
+
+<!-- ─────────────────────────────────────────
+     SECTION 5 — EPOCH PREVIEW
+───────────────────────────────────────── -->
+<section id="epoch-preview">
+  <div class="section-label">5 — Epoch Preview</div>
+  <h2 class="section-heading">Inspecting epoch history</h2>
+  <p class="section-intro">
+    Click the eye icon (<strong>View Epochs</strong>) on any document card in the Dashboard to open the epoch preview panel below the document grid.
+    The panel gives a full, structured view of every processing round in that document's history.
+  </p>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:2rem;">
+
+    <!-- Left: how to open + epoch list -->
+    <div>
+      <h3 class="sub-heading" style="margin-bottom:0.75rem;">Opening the panel</h3>
+      <ol style="font-size:0.85rem;color:#7c8db5;line-height:1.8;padding-left:1.2rem;margin:0 0 1.5rem;">
+        <li>Go to the Dashboard (<code>/</code>).</li>
+        <li>Locate a document card in the <strong>Blue Contracts</strong> section.</li>
+        <li>Click the <strong>eye icon</strong> button on the card.</li>
+        <li>The epoch panel expands below the document grid.</li>
+        <li>Click the eye icon again (or the × in the panel header) to close.</li>
+      </ol>
+
+      <h3 class="sub-heading" style="margin-bottom:0.75rem;">Left column — Epoch list</h3>
+      <p style="font-size:0.85rem;color:#7c8db5;line-height:1.7;margin:0 0 1rem;">
+        A scrollable list of every epoch. The <strong>most recent epoch appears at the top</strong>; the
+        <code>#0 initial state</code> row sits at the bottom.
+        Click any row to load it into the right column.
+        The active row is highlighted with a blue left border.
+      </p>
+
+      <!-- Epoch list mockup -->
+      <div style="background:#070f1c;border:1px solid #1a2a3e;border-radius:0.5rem;overflow:hidden;font-size:0.75rem;">
+        <div style="background:#0a1628;border-bottom:1px solid #1a2a3e;padding:0.4rem 0.7rem;display:flex;align-items:center;gap:0.5rem;">
+          <span style="color:#60a5fa;font-size:0.65rem;font-weight:700;letter-spacing:0.06em;">EPOCH LIST</span>
+          <span style="margin-left:auto;font-size:0.65rem;color:#3b5bdb;display:flex;align-items:center;gap:0.25rem;">
+            <input type="checkbox" checked style="accent-color:#3b5bdb;width:11px;height:11px;"> Track latest
+          </span>
+        </div>
+        <div style="background:#0f1e36;border-left:2px solid #3b5bdb;padding:0.4rem 0.55rem 0.4rem calc(0.55rem - 2px);display:flex;align-items:center;gap:0.5rem;border-bottom:1px solid #0c1525;">
+          <span style="font-family:'Fira Code',monospace;font-size:0.68rem;color:#60a5fa;min-width:1.8rem;">#4</span>
+          <span style="font-size:0.72rem;color:#e2e8f0;">increment</span>
+          <span class="badge badge-blue" style="margin-left:auto;font-size:0.58rem;">latest</span>
+        </div>
+        <div style="padding:0.4rem 0.55rem;display:flex;align-items:center;gap:0.5rem;border-bottom:1px solid #0c1525;">
+          <span style="font-family:'Fira Code',monospace;font-size:0.68rem;color:#2d4068;min-width:1.8rem;">#3</span>
+          <span style="font-size:0.72rem;color:#64748b;">add_note</span>
+        </div>
+        <div style="padding:0.4rem 0.55rem;display:flex;align-items:center;gap:0.5rem;border-bottom:1px solid #0c1525;">
+          <span style="font-family:'Fira Code',monospace;font-size:0.68rem;color:#2d4068;min-width:1.8rem;">#2</span>
+          <span style="font-size:0.72rem;color:#64748b;">set_title</span>
+        </div>
+        <div style="padding:0.4rem 0.55rem;display:flex;align-items:center;gap:0.5rem;border-bottom:1px solid #0c1525;">
+          <span style="font-family:'Fira Code',monospace;font-size:0.68rem;color:#2d4068;min-width:1.8rem;">#1</span>
+          <span style="font-size:0.72rem;color:#64748b;">increment</span>
+        </div>
+        <div style="padding:0.4rem 0.55rem;display:flex;align-items:center;gap:0.5rem;">
+          <span style="font-family:'Fira Code',monospace;font-size:0.68rem;color:#2d4068;min-width:1.8rem;">#0</span>
+          <span style="font-size:0.72rem;color:#64748b;">initial state</span>
+          <span class="badge badge-gray" style="margin-left:auto;font-size:0.58rem;">genesis</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: three sub-panels -->
+    <div>
+      <h3 class="sub-heading" style="margin-bottom:0.75rem;">Right column — Three sub-panels</h3>
+      <p style="font-size:0.85rem;color:#7c8db5;line-height:1.7;margin:0 0 1.25rem;">
+        When you select an epoch, the right column shows three stacked panels, each revealing a different facet of that epoch.
+      </p>
+
+      <!-- Sub-panel 1: Diff -->
+      <div style="margin-bottom:0.75rem;">
+        <div style="background:#050a10;border:1px solid #1e2a45;border-radius:0.5rem;overflow:hidden;">
+          <div style="background:#060f1c;border-bottom:1px solid #0c1a2e;padding:0.45rem 0.75rem;display:flex;align-items:center;gap:0.5rem;">
+            <span style="font-size:0.72rem;font-weight:600;color:#7dd3fc;">1. Diff</span>
+            <span style="font-size:0.7rem;color:#4a5a8a;margin-left:auto;">previous state → this epoch</span>
+          </div>
+          <div style="font-family:'Fira Code',monospace;font-size:0.72rem;line-height:1.7;">
+            <div class="diff-del" style="display:flex;gap:0;">
+              <span style="min-width:2rem;text-align:right;padding:0 0.35rem;color:#162030;font-size:0.66rem;border-right:1px solid #0a1525;user-select:none;">3</span>
+              <span style="min-width:2rem;text-align:right;padding:0 0.35rem;color:#162030;font-size:0.66rem;border-right:1px solid #0a1525;user-select:none;"> </span>
+              <span style="width:1rem;text-align:center;color:#f87171;padding:0 0.1rem;">−</span>
+              <span style="padding:0 0.5rem;color:#fca5a5;">counter: 3</span>
+            </div>
+            <div class="diff-add" style="display:flex;gap:0;">
+              <span style="min-width:2rem;text-align:right;padding:0 0.35rem;color:#162030;font-size:0.66rem;border-right:1px solid #0a1525;user-select:none;"> </span>
+              <span style="min-width:2rem;text-align:right;padding:0 0.35rem;color:#162030;font-size:0.66rem;border-right:1px solid #0a1525;user-select:none;">3</span>
+              <span style="width:1rem;text-align:center;color:#4ade80;padding:0 0.1rem;">+</span>
+              <span style="padding:0 0.5rem;color:#86efac;">counter: 4</span>
+            </div>
+            <div class="diff-eq" style="display:flex;gap:0;">
+              <span style="min-width:2rem;text-align:right;padding:0 0.35rem;color:#0a1020;font-size:0.66rem;border-right:1px solid #0a1525;user-select:none;">4</span>
+              <span style="min-width:2rem;text-align:right;padding:0 0.35rem;color:#0a1020;font-size:0.66rem;border-right:1px solid #0a1525;user-select:none;">4</span>
+              <span style="width:1rem;padding:0 0.1rem;"> </span>
+              <span style="padding:0 0.5rem;">notes: [...]</span>
+            </div>
+          </div>
+        </div>
+        <p style="font-size:0.78rem;color:#4a5a8a;margin:0.4rem 0 0;line-height:1.5;">Unified diff between the previous epoch's state and this epoch's state. Red lines were removed; green lines were added.</p>
+      </div>
+
+      <!-- Sub-panel 2: Current state -->
+      <div style="margin-bottom:0.75rem;">
+        <div style="background:#050a10;border:1px solid #1e2a45;border-radius:0.5rem;overflow:hidden;">
+          <div style="background:#060f1c;border-bottom:1px solid #0c1a2e;padding:0.45rem 0.75rem;display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+            <span style="font-size:0.72rem;font-weight:600;color:#7dd3fc;">2. Current document state</span>
+            <div style="display:flex;gap:0.25rem;margin-left:auto;">
+              <span style="background:#0c1a40;border:1px solid #3b5bdb;border-radius:0.25rem;padding:0.1rem 0.4rem;font-size:0.62rem;color:#60a5fa;">YAML</span>
+              <span style="background:#0a1020;border:1px solid #1e2a45;border-radius:0.25rem;padding:0.1rem 0.4rem;font-size:0.62rem;color:#4a5a8a;">JSON</span>
+              <span style="background:#0a1020;border:1px solid #1e2a45;border-radius:0.25rem;padding:0.1rem 0.4rem;font-size:0.62rem;color:#4a5a8a;">Copy</span>
+            </div>
+          </div>
+          <div style="padding:0.5rem 0.75rem;font-family:'Fira Code',monospace;font-size:0.7rem;line-height:1.65;">
+            <div style="color:#7dd3fc;">counter: <span style="color:#fbbf24;">4</span></div>
+            <div style="color:#7dd3fc;">title: <span style="color:#86efac;">"Demo Contract"</span></div>
+            <div style="color:#7dd3fc;">notes:</div>
+            <div style="color:#4a5a8a;padding-left:0.8rem;">- <span style="color:#86efac;">"First note"</span></div>
+          </div>
+          <div style="background:#050e1c;border-top:1px solid #0c1a2e;padding:0.35rem 0.75rem;display:flex;align-items:center;gap:0.5rem;">
+            <span style="font-size:0.65rem;color:#4a5a8a;">BlueId</span>
+            <span style="font-family:'Fira Code',monospace;font-size:0.65rem;color:#7dd3fc;background:#0d1120;border:1px solid #1e2a45;border-radius:0.25rem;padding:0.1rem 0.4rem;">a3f8e9c1…d724</span>
+          </div>
+        </div>
+        <p style="font-size:0.78rem;color:#4a5a8a;margin:0.4rem 0 0;line-height:1.5;">Full document state after this epoch. The <strong>BlueId</strong> is the SHA-256 hash of the state — if two sessions show the same BlueId, their state is byte-identical.</p>
+      </div>
+
+      <!-- Sub-panel 3: Input entry -->
+      <div>
+        <div style="background:#050a10;border:1px solid #1e2a45;border-radius:0.5rem;overflow:hidden;">
+          <div style="background:#060f1c;border-bottom:1px solid #0c1a2e;padding:0.45rem 0.75rem;">
+            <span style="font-size:0.72rem;font-weight:600;color:#7dd3fc;">3. Input entry</span>
+          </div>
+          <div style="padding:0.5rem 0.75rem;display:grid;grid-template-columns:auto 1fr;gap:0.2rem 0.75rem;font-size:0.72rem;">
+            <span style="color:#4a5a8a;">Channel</span><span style="font-family:'Fira Code',monospace;color:#60a5fa;">alice-channel</span>
+            <span style="color:#4a5a8a;">Seq</span><span style="font-family:'Fira Code',monospace;color:#fbbf24;">4</span>
+            <span style="color:#4a5a8a;">Operation</span><span style="font-family:'Fira Code',monospace;color:#a78bfa;">increment</span>
+            <span style="color:#4a5a8a;">Params</span><span style="font-family:'Fira Code',monospace;color:#94a3b8;">{}</span>
+            <span style="color:#4a5a8a;">Entry hash</span><span style="font-family:'Fira Code',monospace;color:#7dd3fc;font-size:0.65rem;">9e4a2b7f…c103</span>
+          </div>
+        </div>
+        <p style="font-size:0.78rem;color:#4a5a8a;margin:0.4rem 0 0;line-height:1.5;">The timeline entry that triggered this epoch: channel, sequence number, operation type, parameters, and the entry's own immutable hash.</p>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Track latest callout -->
+  <div class="callout callout-blue" style="margin-top:2rem;display:flex;gap:1rem;align-items:flex-start;">
+    <div style="font-size:1.2rem;flex-shrink:0;margin-top:0.05rem;">📌</div>
+    <div>
+      <div style="font-weight:600;color:#60a5fa;font-size:0.9rem;margin-bottom:0.35rem;">Track latest checkbox</div>
+      <div style="font-size:0.85rem;color:#7c8db5;line-height:1.7;">
+        The panel header contains a <strong>Track latest</strong> checkbox, checked by default.
+        While active, the panel automatically scrolls to and selects the newest epoch whenever the dashboard refreshes or you click Process on a session.
+        Uncheck it to lock the view on a specific historical epoch — new epochs will still be recorded, but the selection won't jump.
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<hr class="divider" />
+
+
+<!-- ─────────────────────────────────────────
+     SECTION 6 — CORE GUARANTEES
+───────────────────────────────────────── -->
+<section id="guarantees">
+  <div class="section-label">6 — Core Guarantees</div>
+  <h2 class="section-heading">What this system promises</h2>
+  <p class="section-intro">Three properties make multi-party document processing trustworthy. All three are enforced independently of each other.</p>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.25rem;margin-top:2rem;">
+
+    <!-- Deterministic ordering -->
+    <div class="callout callout-blue">
+      <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.75rem;">
+        <div style="width:2rem;height:2rem;border-radius:0.5rem;background:#1e3a8a;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 4h10M2 7h7M2 10h4" stroke="#60a5fa" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </div>
+        <span style="font-weight:700;color:#e2e8f0;font-size:0.95rem;">Deterministic ordering</span>
+      </div>
+      <p style="font-size:0.83rem;color:#7c8db5;line-height:1.7;margin:0 0 0.75rem;">
+        Every epoch applies an identical three-tier sort to incoming entries:
+      </p>
+      <div style="display:flex;flex-direction:column;gap:0.4rem;">
+        <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.8rem;">
+          <span style="background:#1e3a8a;color:#60a5fa;border-radius:50%;width:1.2rem;height:1.2rem;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.65rem;flex-shrink:0;">1</span>
+          <span style="color:#94a3b8;"><strong style="color:#c9d5f0;">Causal dependency</strong> — if B depends on A, A goes first.</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.8rem;">
+          <span style="background:#1e3a8a;color:#60a5fa;border-radius:50%;width:1.2rem;height:1.2rem;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.65rem;flex-shrink:0;">2</span>
+          <span style="color:#94a3b8;"><strong style="color:#c9d5f0;">Channel priority</strong> — lower channel index breaks same-depth ties.</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.8rem;">
+          <span style="background:#1e3a8a;color:#60a5fa;border-radius:50%;width:1.2rem;height:1.2rem;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.65rem;flex-shrink:0;">3</span>
+          <span style="color:#94a3b8;"><strong style="color:#c9d5f0;">Hash tiebreaker</strong> — lexicographic sort on entry hash. Fully deterministic, no randomness.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Convergence -->
+    <div class="callout callout-green">
+      <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.75rem;">
+        <div style="width:2rem;height:2rem;border-radius:0.5rem;background:#065f46;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 7c0-1.5 1-3 4-3s4 1.5 4 3-1 3-4 3-4-1.5-4-3z" stroke="#4ade80" stroke-width="1.3"/><path d="M7 4V2M7 10v2" stroke="#4ade80" stroke-width="1.3" stroke-linecap="round"/></svg>
+        </div>
+        <span style="font-weight:700;color:#e2e8f0;font-size:0.95rem;">Convergence</span>
+      </div>
+      <p style="font-size:0.83rem;color:#7c8db5;line-height:1.7;margin:0 0 0.75rem;">
+        Two independent sessions that start from the same document snapshot and process the same entries will <em>always</em> produce byte-identical state, regardless of:
+      </p>
+      <ul style="font-size:0.82rem;color:#94a3b8;line-height:1.7;padding-left:1.1rem;margin:0;">
+        <li>When each session processes</li>
+        <li>What batch sizes are used</li>
+        <li>Network conditions or ordering of delivery</li>
+      </ul>
+      <div style="margin-top:0.75rem;background:#04120b;border:1px solid #065f46;border-radius:0.375rem;padding:0.4rem 0.65rem;font-family:'Fira Code',monospace;font-size:0.72rem;color:#4ade80;">
+        session_a.state_hash === session_b.state_hash
+      </div>
+    </div>
+
+    <!-- Idempotency -->
+    <div class="callout callout-purple">
+      <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.75rem;">
+        <div style="width:2rem;height:2rem;border-radius:0.5rem;background:#4c1d95;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2.5" y="2.5" width="9" height="9" rx="1.5" stroke="#a78bfa" stroke-width="1.3"/><path d="M5 7l2 2 3-3" stroke="#a78bfa" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <span style="font-weight:700;color:#e2e8f0;font-size:0.95rem;">Idempotency</span>
+      </div>
+      <p style="font-size:0.83rem;color:#7c8db5;line-height:1.7;margin:0 0 0.75rem;">
+        The same operation can never be applied twice. Every append can carry an <code>operation_id</code>; if the server sees a duplicate, it returns the original entry rather than writing a new one.
+        Four independent layers enforce this:
+      </p>
+      <ul style="font-size:0.82rem;color:#94a3b8;line-height:1.7;padding-left:1.1rem;margin:0;">
+        <li>Application-level dedup check</li>
+        <li>DB-level <code>UNIQUE</code> constraint on <code>(timeline_id, seq)</code></li>
+        <li>Frontier tracking per session</li>
+        <li>Epoch-level entry hash dedup</li>
+      </ul>
+    </div>
+
+  </div>
+</section>
+
+<hr class="divider" />
+
+
+<!-- ─────────────────────────────────────────
+     SECTION 7 — API REFERENCE
+───────────────────────────────────────── -->
+<section id="api">
+  <div class="section-label">7 — API Reference</div>
+  <h2 class="section-heading">HTTP endpoints</h2>
+  <p class="section-intro">All endpoints accept and return JSON. Base URL: <code>http://localhost:3000</code></p>
+
+  <div class="card" style="margin-top:1.5rem;overflow:hidden;padding:0;">
+    <table class="api-table">
+      <thead>
+        <tr>
+          <th style="width:4.5rem;">Method</th>
+          <th style="width:14rem;">Path</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="method-get mono" style="font-size:0.75rem;font-weight:700;">GET</span></td>
+          <td class="path-cell">/health</td>
+          <td class="desc-cell">Server health check. Returns <code>{"status":"ok"}</code> when the app and database are reachable.</td>
+        </tr>
+        <tr>
+          <td><span class="method-post mono" style="font-size:0.75rem;font-weight:700;">POST</span></td>
+          <td class="path-cell">/seed</td>
+          <td class="desc-cell">Idempotently seed demo data: creates users alice, bob, carol; one demo document; two sessions; and starter timeline entries.</td>
+        </tr>
+        <tr>
+          <td><span class="method-get mono" style="font-size:0.75rem;font-weight:700;">GET</span></td>
+          <td class="path-cell">/documents</td>
+          <td class="desc-cell">List all documents. Returns an array of document objects with id, name, channels, and current state metadata.</td>
+        </tr>
+        <tr>
+          <td><span class="method-post mono" style="font-size:0.75rem;font-weight:700;">POST</span></td>
+          <td class="path-cell">/documents</td>
+          <td class="desc-cell">Create a new document. Body: <code>{"name","initial_state":{"counter","title"}}</code>.</td>
+        </tr>
+        <tr>
+          <td><span class="method-get mono" style="font-size:0.75rem;font-weight:700;">GET</span></td>
+          <td class="path-cell">/documents/:id</td>
+          <td class="desc-cell">Fetch a single document by UUID, including its channel list, full initial state, and creation timestamp.</td>
+        </tr>
+        <tr>
+          <td><span class="method-post mono" style="font-size:0.75rem;font-weight:700;">POST</span></td>
+          <td class="path-cell">/documents/:id/join</td>
+          <td class="desc-cell">Join a document as a participant. Body: <code>{"username","channel"}</code>. Creates a timeline, binds it to the channel, and opens a session. Idempotent.</td>
+        </tr>
+        <tr>
+          <td><span class="method-get mono" style="font-size:0.75rem;font-weight:700;">GET</span></td>
+          <td class="path-cell">/documents/:id/sessions</td>
+          <td class="desc-cell">List all sessions for a document, including their state hashes, epoch counts, and frontier positions.</td>
+        </tr>
+        <tr>
+          <td><span class="method-get mono" style="font-size:0.75rem;font-weight:700;">GET</span></td>
+          <td class="path-cell">/documents/:id/convergence</td>
+          <td class="desc-cell">Check convergence: compare state hashes of all sessions for this document. Returns <code>converged: true/false</code> and per-session details.</td>
+        </tr>
+        <tr>
+          <td><span class="method-get mono" style="font-size:0.75rem;font-weight:700;">GET</span></td>
+          <td class="path-cell">/timelines</td>
+          <td class="desc-cell">List all timelines in the system with owner, head sequence, entry count, and document channel binding.</td>
+        </tr>
+        <tr>
+          <td><span class="method-get mono" style="font-size:0.75rem;font-weight:700;">GET</span></td>
+          <td class="path-cell">/timelines/:id</td>
+          <td class="desc-cell">Fetch a single timeline by UUID, including all entries in sequence order.</td>
+        </tr>
+        <tr>
+          <td><span class="method-post mono" style="font-size:0.75rem;font-weight:700;">POST</span></td>
+          <td class="path-cell">/timelines/:id/entries</td>
+          <td class="desc-cell">Append a new entry to a timeline. Body: <code>{"username","operation","operation_id?"}</code>. Enforces timeline ownership; <code>403</code> if username doesn't match owner.</td>
+        </tr>
+        <tr>
+          <td><span class="method-get mono" style="font-size:0.75rem;font-weight:700;">GET</span></td>
+          <td class="path-cell">/sessions/:id</td>
+          <td class="desc-cell">Fetch a session by UUID: current state hash, epoch count, frontier, status, and latest document state snapshot.</td>
+        </tr>
+        <tr>
+          <td><span class="method-post mono" style="font-size:0.75rem;font-weight:700;">POST</span></td>
+          <td class="path-cell">/sessions/:id/process</td>
+          <td class="desc-cell">Advance the session by one epoch: read all pending entries from connected timelines, apply deterministic ordering, update state, and persist new state hash. Returns the new epoch.</td>
+        </tr>
+        <tr>
+          <td><span class="method-get mono" style="font-size:0.75rem;font-weight:700;">GET</span></td>
+          <td class="path-cell">/sessions/:id/epochs</td>
+          <td class="desc-cell">List all epochs for a session in reverse chronological order. Each epoch includes the state before, state after, state hash, consumed entry hashes, and the timestamp.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="margin-top:1.25rem;font-size:0.82rem;color:#4a5a8a;display:flex;gap:0.5rem;align-items:flex-start;">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="flex-shrink:0;margin-top:0.1rem;"><circle cx="7" cy="7" r="6" stroke="#3b5bdb" stroke-width="1.2"/><path d="M7 6v4M7 4.5v-.5" stroke="#3b5bdb" stroke-width="1.3" stroke-linecap="round"/></svg>
+    All mutation endpoints return the created or updated resource. Error responses follow <code>{"error":"message"}</code>.
+  </div>
+</section>
+
+<hr class="divider" />
+
+
+<!-- ─────────────────────────────────────────
+     SECTION 8 — TEST SUITE
+───────────────────────────────────────── -->
+<section id="tests">
+  <div class="section-label">8 — Test Suite</div>
+  <h2 class="section-heading">Integration tests</h2>
+  <p class="section-intro">
+    Seven integration tests verify the system's core contracts. Run them with <code>npm test</code> from the <code>app/</code> directory.
+  </p>
+
+  <div class="card" style="margin-top:1.5rem;padding:0;overflow:hidden;">
+    <div style="background:#0d1120;border-bottom:1px solid #1e2a45;padding:0.6rem 1rem;display:flex;gap:0.5rem;align-items:center;">
+      <span style="font-size:0.7rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#4a5a8a;">Test</span>
+      <span style="margin-left:4rem;font-size:0.7rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#4a5a8a;">Coverage</span>
+    </div>
+
+    <div class="test-row">
+      <span class="test-num">T1</span>
+      <div>
+        <div style="font-size:0.85rem;font-weight:600;color:#e2e8f0;margin-bottom:0.2rem;">Single timeline processing</div>
+        <div style="font-size:0.8rem;color:#7c8db5;line-height:1.6;">Creates one document, one participant, and a sequence of entries. Processes them in a single session and verifies the final state matches the expected values for counter, title, and notes.</div>
+      </div>
+    </div>
+
+    <div class="test-row">
+      <span class="test-num">T2</span>
+      <div>
+        <div style="font-size:0.85rem;font-weight:600;color:#e2e8f0;margin-bottom:0.2rem;">Two sessions converge</div>
+        <div style="font-size:0.8rem;color:#7c8db5;line-height:1.6;">Creates two independent sessions over the same document. Both sessions process the same entries in different batch sizes and verify that their <code>state_hash</code> values are byte-identical. Core convergence proof.</div>
+      </div>
+    </div>
+
+    <div class="test-row">
+      <span class="test-num">T3</span>
+      <div>
+        <div style="font-size:0.85rem;font-weight:600;color:#e2e8f0;margin-bottom:0.2rem;">Different batch sizes</div>
+        <div style="font-size:0.8rem;color:#7c8db5;line-height:1.6;">Session A processes all entries in one epoch; session B processes them two at a time across multiple epochs. Asserts that the final state hash is identical regardless of batch granularity.</div>
+      </div>
+    </div>
+
+    <div class="test-row">
+      <span class="test-num">T4</span>
+      <div>
+        <div style="font-size:0.85rem;font-weight:600;color:#e2e8f0;margin-bottom:0.2rem;">Duplicate append idempotency</div>
+        <div style="font-size:0.8rem;color:#7c8db5;line-height:1.6;">Appends the same entry twice using the same <code>operation_id</code>. Verifies that the timeline has only one entry with that ID and that processing the session produces a state equivalent to a single application.</div>
+      </div>
+    </div>
+
+    <div class="test-row">
+      <span class="test-num">T5</span>
+      <div>
+        <div style="font-size:0.85rem;font-weight:600;color:#e2e8f0;margin-bottom:0.2rem;">Authorization (wrong username)</div>
+        <div style="font-size:0.8rem;color:#7c8db5;line-height:1.6;">Attempts to append an entry to a timeline using a username that does not match the timeline's owner. Asserts that the server returns <code>403 Forbidden</code> and the timeline entry count does not change.</div>
+      </div>
+    </div>
+
+    <div class="test-row">
+      <span class="test-num">T6</span>
+      <div>
+        <div style="font-size:0.85rem;font-weight:600;color:#e2e8f0;margin-bottom:0.2rem;">Concurrent process calls</div>
+        <div style="font-size:0.8rem;color:#7c8db5;line-height:1.6;">Fires multiple simultaneous <code>POST /sessions/:id/process</code> requests. Verifies that the session does not produce duplicate epochs or corrupt state, and that the final state is still deterministic.</div>
+      </div>
+    </div>
+
+    <div class="test-row" style="border-bottom:none;">
+      <span class="test-num">T7</span>
+      <div>
+        <div style="font-size:0.85rem;font-weight:600;color:#e2e8f0;margin-bottom:0.2rem;">Dependency ordering</div>
+        <div style="font-size:0.8rem;color:#7c8db5;line-height:1.6;">Appends an entry that declares a causal dependency on a prior entry. Verifies that during epoch processing the dependent entry is always sorted after the entry it depends on, regardless of the order in which both entries were submitted.</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<hr class="divider" />
+
+
+<!-- ─────────────────────────────────────────
+     SECTION 9 — KNOWN LIMITATIONS
+───────────────────────────────────────── -->
+<section id="limitations">
+  <div class="section-label">9 — Known Limitations</div>
+  <h2 class="section-heading">What this is not (yet)</h2>
+  <p class="section-intro">This is a demonstration system, not a production deployment. The following are intentional simplifications.</p>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin-top:1.75rem;">
+
+    <div class="card" style="padding:1.25rem 1.4rem;">
+      <div style="display:flex;align-items:flex-start;gap:0.6rem;">
+        <div style="color:#f87171;font-size:1rem;flex-shrink:0;margin-top:0.05rem;">⚠</div>
+        <div>
+          <div style="font-weight:600;color:#e2e8f0;font-size:0.88rem;margin-bottom:0.35rem;">No real authentication</div>
+          <div style="font-size:0.8rem;color:#4a5a8a;line-height:1.6;">Usernames are plain strings. A production system would use cryptographic keys (e.g. Ed25519) or signed JWTs to prove timeline ownership.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:1.25rem 1.4rem;">
+      <div style="display:flex;align-items:flex-start;gap:0.6rem;">
+        <div style="color:#f87171;font-size:1rem;flex-shrink:0;margin-top:0.05rem;">⚠</div>
+        <div>
+          <div style="font-weight:600;color:#e2e8f0;font-size:0.88rem;margin-bottom:0.35rem;">No real Blue runtime</div>
+          <div style="font-size:0.8rem;color:#4a5a8a;line-height:1.6;">Operations are handled by a simplified demo processor (<code>increment</code>, <code>add_note</code>, <code>set_title</code>). Production would use the full Blue Language WASM runtime.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:1.25rem 1.4rem;">
+      <div style="display:flex;align-items:flex-start;gap:0.6rem;">
+        <div style="color:#fbbf24;font-size:1rem;flex-shrink:0;margin-top:0.05rem;">⚠</div>
+        <div>
+          <div style="font-weight:600;color:#e2e8f0;font-size:0.88rem;margin-bottom:0.35rem;">Manual processing</div>
+          <div style="font-size:0.8rem;color:#4a5a8a;line-height:1.6;">Sessions do not auto-advance when new entries arrive. You must click <strong>Process</strong> (or it fires automatically in the Live Demo). Production would use a background job queue.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:1.25rem 1.4rem;">
+      <div style="display:flex;align-items:flex-start;gap:0.6rem;">
+        <div style="color:#fbbf24;font-size:1rem;flex-shrink:0;margin-top:0.05rem;">⚠</div>
+        <div>
+          <div style="font-weight:600;color:#e2e8f0;font-size:0.88rem;margin-bottom:0.35rem;">No HTTPS</div>
+          <div style="font-size:0.8rem;color:#4a5a8a;line-height:1.6;">Run locally only. All traffic is plain HTTP. TLS termination would be required before any public deployment.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+
+</main>
+
+
+<!-- ═══════════════════════════════════════════
+     FOOTER
+════════════════════════════════════════════ -->
+<footer>
+  <div class="container" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+    <div style="display:flex;align-items:center;gap:0.6rem;">
+      <svg width="20" height="20" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="footGrad" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#3b5bdb"/>
+            <stop offset="100%" stop-color="#60a5fa"/>
+          </linearGradient>
+        </defs>
+        <rect width="28" height="28" rx="6" fill="#0c1a40"/>
+        <path d="M7 5h10l6 6v12a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2z" fill="url(#footGrad)" opacity="0.9"/>
+        <path d="M17 5v6h6" stroke="#1e3a8a" stroke-width="1" fill="none"/>
+        <line x1="8" y1="15" x2="20" y2="15" stroke="rgba(255,255,255,0.3)" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="8" y1="18.5" x2="17" y2="18.5" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <span style="font-size:0.82rem;color:#4a5a8a;">Blue Timeline Processor</span>
+      <span style="color:#1e2a45;">—</span>
+      <span style="font-size:0.82rem;color:#2d3a5c;">Blue Document Processor</span>
+    </div>
+    <div style="display:flex;gap:1.25rem;align-items:center;">
+      <a href="/" class="nav-link" style="font-size:0.75rem;">Dashboard</a>
+      <a href="/demo.html" class="nav-link" style="font-size:0.75rem;">Live Demo</a>
+      <a href="/stepper.html" class="nav-link" style="font-size:0.75rem;">Stepper</a>
+      <a href="#overview" class="nav-link" style="font-size:0.75rem;">Back to top ↑</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

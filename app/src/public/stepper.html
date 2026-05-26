@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blue Document Stepper</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
+  <style>
+    :root { color-scheme: dark; }
+    body  { background: #090c15; }
+
+    .scrollbar-thin::-webkit-scrollbar       { width: 4px; height: 4px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: #151d2e; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #2e3f6f; border-radius: 2px; }
+
+    @keyframes fadeUp   { from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);} }
+    @keyframes fadeOut  { from{opacity:1;}to{opacity:0;transform:translateY(8px);} }
+    @keyframes spin     { to{transform:rotate(360deg);} }
+    @keyframes pulse    { 0%,100%{opacity:1;}50%{opacity:.4;} }
+    @keyframes shimmer  { 0%{background-position:-200% 0;}100%{background-position:200% 0;} }
+    @keyframes pop      { 0%{transform:scale(.95);}60%{transform:scale(1.03);}100%{transform:scale(1);} }
+
+    .animate-fade-up { animation: fadeUp .3s ease forwards; }
+    .toast-enter     { animation: fadeUp .25s ease forwards; }
+    .toast-exit      { animation: fadeOut .25s ease forwards; }
+    .spinner         { animation: spin .8s linear infinite; }
+    .pulse-dot       { animation: pulse 1.5s ease-in-out infinite; }
+    .pop-in          { animation: pop .25s ease forwards; }
+
+    /* ── Cards ── */
+    .card   { background:#0f1626; border:1px solid #1a2a45; border-radius:.875rem; }
+    .card-sm{ background:#0d1220; border:1px solid #192038; border-radius:.625rem; }
+
+    /* ── Buttons ── */
+    .btn-primary {
+      background:linear-gradient(135deg,#3b5bdb,#4c6ef5); color:#fff;
+      font-weight:600; border-radius:.5rem; padding:.45rem 1.1rem; font-size:.875rem;
+      border:none; cursor:pointer;
+      display:inline-flex; align-items:center; gap:.375rem;
+      transition:opacity .15s,transform .1s;
+    }
+    .btn-primary:hover:not(:disabled){ opacity:.9; transform:translateY(-1px); }
+    .btn-primary:disabled { opacity:.4; cursor:not-allowed; }
+
+    .btn-ghost {
+      background:transparent; color:#7c8db5; font-weight:500;
+      border-radius:.5rem; padding:.35rem .85rem; font-size:.8rem;
+      border:1px solid #243058; cursor:pointer;
+      transition:all .15s; display:inline-flex; align-items:center; gap:.3rem;
+    }
+    .btn-ghost:hover:not(:disabled){ background:#1a2540; color:#a5b4d4; border-color:#3b4f7a; }
+    .btn-ghost:disabled{ opacity:.4; cursor:not-allowed; }
+
+    .btn-exec {
+      background:#052e16; color:#4ade80; font-weight:600;
+      border:1px solid #166534; border-radius:.5rem;
+      padding:.35rem .85rem; font-size:.8rem; cursor:pointer;
+      display:inline-flex; align-items:center; gap:.3rem;
+      transition:all .15s;
+    }
+    .btn-exec:hover:not(:disabled){ background:#064e26; }
+    .btn-exec:disabled{ opacity:.4; cursor:not-allowed; }
+
+    /* ── Inputs ── */
+    .input-field {
+      background:#080f1a; border:1px solid #1a2a45;
+      border-radius:.5rem; color:#c9d5f0;
+      padding:.45rem .75rem; font-size:.875rem;
+      width:100%; outline:none; transition:border-color .15s;
+    }
+    .input-field:focus{ border-color:#3b5bdb; box-shadow:0 0 0 2px rgba(59,91,219,.15); }
+    .input-field::placeholder{ color:#2d3f5a; }
+
+    .code-editor {
+      background:#080f1a; border:1px solid #1a2a45;
+      border-radius:.625rem; color:#c9d5f0;
+      padding:.75rem; font-size:.8rem; line-height:1.6;
+      font-family:'Fira Code','JetBrains Mono','Courier New',monospace;
+      width:100%; outline:none; transition:border-color .15s; resize:none;
+    }
+    .code-editor:focus{ border-color:#3b5bdb; }
+
+    /* ── Badges ── */
+    .badge {
+      display:inline-flex; align-items:center;
+      padding:.12rem .55rem; border-radius:9999px;
+      font-size:.63rem; font-weight:700; letter-spacing:.07em; text-transform:uppercase;
+    }
+    .badge-blue   { background:#0c1a40; color:#60a5fa; border:1px solid #1e3a8a; }
+    .badge-green  { background:#052e16; color:#4ade80; border:1px solid #166534; }
+    .badge-amber  { background:#2d2006; color:#fbbf24; border:1px solid #78350f; }
+    .badge-purple { background:#1e0a30; color:#c084fc; border:1px solid #5b21b6; }
+    .badge-gray   { background:#151d2e; color:#64748b; border:1px solid #1e2d48; }
+    .badge-rose   { background:#2d0a16; color:#fb7185; border:1px solid #9f1239; }
+
+    /* ── Hash pill ── */
+    .hash-pill {
+      font-family:'Fira Code',monospace; font-size:.68rem;
+      background:#080f1a; border:1px solid #1a2a45;
+      color:#7dd3fc; padding:.1rem .45rem; border-radius:.3rem;
+    }
+
+    /* ── Mono ── */
+    .mono{ font-family:'Fira Code','JetBrains Mono','Courier New',monospace; }
+
+    /* ── Progress ── */
+    .progress-track{ background:#151d2e; border-radius:9999px; height:3px; }
+    .progress-bar  { background:linear-gradient(90deg,#3b5bdb,#4ade80); border-radius:9999px; height:3px; transition:width .5s ease; }
+
+    /* ── Section label ── */
+    .section-label{
+      font-size:.62rem; font-weight:700; letter-spacing:.1em;
+      text-transform:uppercase; color:#3a4d72;
+    }
+
+    /* ── Step indicator ── */
+    .step-node {
+      width:2rem; height:2rem; border-radius:9999px;
+      display:flex; align-items:center; justify-content:center;
+      font-size:.8rem; font-weight:700; flex-shrink:0;
+      transition:all .3s;
+    }
+    .step-node-done    { background:#052e16; border:2px solid #166534; color:#4ade80; }
+    .step-node-active  { background:#0c1a40; border:2px solid #3b5bdb; color:#60a5fa; box-shadow:0 0 0 4px rgba(59,91,219,.15); }
+    .step-node-pending { background:#0d1120; border:2px solid #1a2a45; color:#334155; }
+
+    .step-connector {
+      flex:1; height:2px; border-radius:9999px;
+      transition:background .3s;
+    }
+    .step-connector-done   { background:linear-gradient(90deg,#166534,#1e3a8a); }
+    .step-connector-active { background:linear-gradient(90deg,#166534,#3b5bdb); }
+    .step-connector-pending{ background:#1a2a45; }
+
+    .step-label-done   { color:#4ade80; }
+    .step-label-active { color:#60a5fa; }
+    .step-label-pending{ color:#334155; }
+
+    /* ── Step panels ── */
+    .step-panel { display:none; }
+    .step-panel.active { display:block; animation: fadeUp .3s ease; }
+
+    /* ── YAML syntax coloring ── */
+    .yl-comment { color:#4a5a8a; font-style:italic; }
+    .yl-key     { color:#7dd3fc; }
+    .yl-val-str { color:#86efac; }
+    .yl-val-num { color:#fbbf24; }
+    .yl-val-kw  { color:#f472b6; }
+    .yl-type    { color:#c084fc; }
+
+    /* ── Overview tree ── */
+    .tree-group + .tree-group { border-top:1px solid #111825; margin-top:.75rem; padding-top:.75rem; }
+    .tree-item {
+      display:flex; align-items:flex-start; gap:.5rem;
+      padding:.35rem .5rem; border-radius:.4rem;
+      transition:background .12s;
+    }
+    .tree-item:hover{ background:#111825; }
+
+    /* ── Channel card ── */
+    .ch-card {
+      background:#0b1420; border:1px solid #1a2a45;
+      border-radius:.75rem; padding:1rem;
+      transition:border-color .2s;
+    }
+    .ch-card:focus-within{ border-color:#3b5bdb; }
+    .ch-card-alice { border-left:3px solid #3b82f6; }
+    .ch-card-bob   { border-left:3px solid #10b981; }
+    .ch-card-c     { border-left:3px solid #c084fc; }
+    .ch-card-d     { border-left:3px solid #fbbf24; }
+
+    /* ── Op card ── */
+    .op-card {
+      background:#0b1420; border:1px solid #1a2a45;
+      border-radius:.75rem; overflow:hidden;
+      transition:border-color .2s;
+    }
+    .op-card:focus-within, .op-card:hover{ border-color:#1e3a8a; }
+
+    /* ── Epoch card ── */
+    .epoch-card {
+      background:#0b1420; border:1px solid #192038;
+      border-radius:.625rem; overflow:hidden;
+    }
+    .epoch-card + .epoch-card{ margin-top:.625rem; }
+
+    /* ── State field row ── */
+    .state-row{
+      display:flex; align-items:flex-start; justify-content:space-between;
+      gap:.75rem; padding:.5rem .625rem;
+      border-bottom:1px solid #111825;
+    }
+    .state-row:last-child{ border-bottom:none; }
+
+    /* ── Diff ── */
+    .diff-plus{ color:#4ade80; }
+    .diff-minus{ color:#f87171; }
+
+    /* ── Toast ── */
+    #toast-container{
+      position:fixed; bottom:1.5rem; right:1.5rem; z-index:100;
+      display:flex; flex-direction:column; gap:.5rem;
+      max-width:340px; width:calc(100% - 3rem);
+    }
+
+    /* ── Role pill toggle ── */
+    .role-pill {
+      padding:.25rem .75rem; border-radius:9999px;
+      font-size:.72rem; font-weight:600; cursor:pointer;
+      transition:all .15s; border:1px solid transparent;
+    }
+    .role-pill.active { background:#0c1a40; border-color:#3b5bdb; color:#60a5fa; }
+    .role-pill.inactive{ background:#0d1120; border-color:#1a2a45; color:#334155; }
+  </style>
+</head>
+<body class="text-slate-200 min-h-screen">
+
+<!-- ══════════ HEADER ══════════ -->
+<header class="sticky top-0 z-40 border-b border-slate-800/50" style="background:rgba(9,12,21,.96);backdrop-filter:blur(8px);">
+  <div class="max-w-screen-xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-xl flex items-center justify-center" style="background:linear-gradient(135deg,#1e3a8a,#5b21b6);">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-sm font-bold text-white tracking-tight">Document Stepper</h1>
+        <p class="text-xs text-slate-600">Define → Bind → Execute</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <a href="/demo.html" class="btn-ghost">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="pointer-events:none"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Demo
+      </a>
+      <a href="/" class="btn-ghost">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="pointer-events:none"><polyline points="15 18 9 12 15 6"/></svg>
+        Dashboard
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- ══════════ STEP INDICATOR ══════════ -->
+<div class="max-w-screen-xl mx-auto px-4 pt-6 pb-2">
+  <div class="flex items-center gap-0">
+
+    <!-- Step 1 -->
+    <div class="flex flex-col items-center gap-1.5 w-28">
+      <div id="node-1" class="step-node step-node-active">1</div>
+      <span id="label-1" class="text-xs font-semibold step-label-active text-center leading-tight">Document</span>
+    </div>
+
+    <div id="conn-1" class="step-connector step-connector-pending" style="margin-bottom:18px;"></div>
+
+    <!-- Step 2 -->
+    <div class="flex flex-col items-center gap-1.5 w-28">
+      <div id="node-2" class="step-node step-node-pending">2</div>
+      <span id="label-2" class="text-xs font-semibold step-label-pending text-center leading-tight">Configure Channels</span>
+    </div>
+
+    <div id="conn-2" class="step-connector step-connector-pending" style="margin-bottom:18px;"></div>
+
+    <!-- Step 3 -->
+    <div class="flex flex-col items-center gap-1.5 w-28">
+      <div id="node-3" class="step-node step-node-pending">3</div>
+      <span id="label-3" class="text-xs font-semibold step-label-pending text-center leading-tight">Run It</span>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════ MAIN CONTENT ══════════ -->
+<main class="max-w-screen-xl mx-auto px-4 pb-10 pt-4">
+
+  <!-- ─────────────── STEP 1: DOCUMENT ─────────────── -->
+  <div id="step-1" class="step-panel active">
+    <div class="grid gap-5" style="grid-template-columns:1fr 340px;">
+
+      <!-- Left: editor -->
+      <div class="flex flex-col gap-3">
+        <!-- Sample picker -->
+        <div class="card p-4">
+          <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+            <div>
+              <p class="section-label mb-0.5">Document Source</p>
+              <p class="text-xs text-slate-500">Paste YAML/JSON or pick a sample</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button class="sample-btn btn-ghost py-1 px-2.5 text-xs" data-sample="counter">Demo Counter</button>
+              <button class="sample-btn btn-ghost py-1 px-2.5 text-xs" data-sample="notes">Shared Notes</button>
+              <button class="sample-btn btn-ghost py-1 px-2.5 text-xs" data-sample="tracker">Status Tracker</button>
+            </div>
+          </div>
+
+          <!-- Format tabs -->
+          <div class="flex items-center gap-1 mb-2">
+            <button id="tab-yaml" class="btn-ghost py-0.5 px-2.5 text-xs" style="border-color:#3b5bdb;color:#60a5fa;background:#0c1a40;">YAML</button>
+            <button id="tab-json" class="btn-ghost py-0.5 px-2.5 text-xs">JSON</button>
+            <div id="parse-status" class="ml-auto flex items-center gap-1.5 text-xs text-slate-600">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span> not parsed
+            </div>
+          </div>
+
+          <textarea id="doc-editor" class="code-editor" rows="24" spellcheck="false" placeholder="Paste your Blue document YAML or JSON here…"></textarea>
+        </div>
+
+        <div class="flex justify-end">
+          <button id="btn-to-step2" class="btn-primary" disabled>
+            Configure Channels
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="pointer-events:none"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: overview -->
+      <div class="flex flex-col gap-3">
+
+        <!-- Document info card -->
+        <div class="card p-4">
+          <p class="section-label mb-3">Document Overview</p>
+          <div id="doc-overview-empty" class="text-xs text-slate-600 italic">Paste a valid document to see the parsed structure.</div>
+          <div id="doc-overview" class="hidden">
+            <!-- Doc meta -->
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <p class="text-sm font-bold text-white" id="ov-name">—</p>
+                <p class="text-xs text-slate-500 mt-0.5" id="ov-type"></p>
+              </div>
+              <span id="ov-valid-badge" class="badge badge-green shrink-0">valid</span>
+            </div>
+            <!-- Fingerprint -->
+            <div class="flex items-center gap-2 mb-4 pb-3" style="border-bottom:1px solid #111825;">
+              <span class="section-label">Fingerprint</span>
+              <code id="ov-fingerprint" class="hash-pill text-xs">computing…</code>
+            </div>
+
+            <!-- State fields -->
+            <div class="tree-group" id="ov-state-wrap">
+              <p class="section-label mb-2">State Fields</p>
+              <div id="ov-state-fields" class="space-y-0.5"></div>
+            </div>
+
+            <!-- Channels -->
+            <div class="tree-group" id="ov-channels-wrap">
+              <p class="section-label mb-2">Channels</p>
+              <div id="ov-channels" class="space-y-0.5"></div>
+            </div>
+
+            <!-- Operations -->
+            <div class="tree-group" id="ov-ops-wrap">
+              <p class="section-label mb-2">Operations</p>
+              <div id="ov-ops" class="space-y-0.5"></div>
+            </div>
+
+            <!-- Workflows -->
+            <div id="ov-workflows-wrap" class="tree-group hidden">
+              <p class="section-label mb-2">Workflows</p>
+              <div id="ov-workflows" class="space-y-0.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- What happens next -->
+        <div class="card-sm p-3">
+          <p class="section-label mb-2">What Happens Next</p>
+          <ol class="space-y-2">
+            <li class="flex gap-2.5 text-xs text-slate-500">
+              <span class="w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5" style="background:#0c1a40;color:#60a5fa;">2</span>
+              Each declared channel gets bound to a participant username and role.
+            </li>
+            <li class="flex gap-2.5 text-xs text-slate-500">
+              <span class="w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5" style="background:#064e3b;color:#34d399;">3</span>
+              Operations become timeline entries. The processor reads them in deterministic order to advance state.
+            </li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─────────────── STEP 2: CONFIGURE CHANNELS ─────────────── -->
+  <div id="step-2" class="step-panel">
+    <div class="grid gap-5" style="grid-template-columns:1fr 300px;">
+
+      <!-- Left: channel cards -->
+      <div class="flex flex-col gap-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <p class="text-lg font-bold text-white">Configure Channels</p>
+            <p class="text-xs text-slate-500 mt-0.5">Assign a participant to each channel the document declares.</p>
+          </div>
+        </div>
+        <div id="channel-cards" class="space-y-3"></div>
+        <div class="flex items-center justify-between mt-1">
+          <button id="btn-back-1" class="btn-ghost">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="pointer-events:none"><polyline points="15 18 9 12 15 6"/></svg>
+            Back
+          </button>
+          <button id="btn-initialize" class="btn-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="pointer-events:none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span id="init-label">Initialize Document</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: summary -->
+      <div class="flex flex-col gap-3">
+        <!-- Document summary -->
+        <div class="card p-4">
+          <p class="section-label mb-3">Document Summary</p>
+          <p class="text-sm font-bold text-white mb-1" id="s2-doc-name">—</p>
+          <div class="flex items-center gap-2 mb-3">
+            <code id="s2-fingerprint" class="hash-pill text-xs">—</code>
+          </div>
+          <div id="s2-state-preview" class="space-y-1 mb-3"></div>
+          <div class="flex items-center gap-2 flex-wrap" id="s2-badges"></div>
+        </div>
+
+        <!-- Init info -->
+        <div class="card-sm p-3">
+          <p class="section-label mb-2">What Initialize Does</p>
+          <ul class="space-y-2">
+            <li class="flex gap-2 text-xs text-slate-500">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5" class="shrink-0 mt-0.5" style="pointer-events:none"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Creates a Blue document via <code class="mono text-blue-400/80 text-xs">POST /documents</code>
+            </li>
+            <li class="flex gap-2 text-xs text-slate-500">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" class="shrink-0 mt-0.5" style="pointer-events:none"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              Joins each participant via <code class="mono text-emerald-400/80 text-xs">POST /documents/:id/join</code>
+            </li>
+            <li class="flex gap-2 text-xs text-slate-500">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2.5" class="shrink-0 mt-0.5" style="pointer-events:none"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              Binds channel priorities — order determines deterministic processing
+            </li>
+          </ul>
+        </div>
+
+        <!-- Initialized result (hidden until done) -->
+        <div id="s2-result" class="card-sm p-3 hidden">
+          <p class="section-label mb-2 text-green-600">Initialized</p>
+          <div id="s2-result-body" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─────────────── STEP 3: RUN IT ─────────────── -->
+  <div id="step-3" class="step-panel">
+    <div class="grid gap-5" style="grid-template-columns:280px 1fr;">
+
+      <!-- Left: operations panel -->
+      <div class="flex flex-col gap-3">
+        <div>
+          <p class="text-lg font-bold text-white">Run Operations</p>
+          <p class="text-xs text-slate-500 mt-0.5">Each call creates a timeline entry and advances the epoch.</p>
+        </div>
+        <div id="op-cards" class="space-y-3"></div>
+        <button id="btn-back-2" class="btn-ghost self-start mt-1">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="pointer-events:none"><polyline points="15 18 9 12 15 6"/></svg>
+          Back to Channels
+        </button>
+      </div>
+
+      <!-- Right: state + epochs -->
+      <div class="flex flex-col gap-4">
+
+        <!-- Live state -->
+        <div class="card p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <p class="section-label mb-0.5">Live Document State</p>
+              <p class="text-xs text-slate-600">Updated after each epoch</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="flex items-center gap-1.5">
+                <span id="state-status-dot" class="w-2 h-2 rounded-full bg-slate-700"></span>
+                <span id="state-status-text" class="text-xs text-slate-600">idle</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="section-label">Epoch</span>
+                <span id="live-epoch" class="text-xs font-bold text-slate-400">0</span>
+              </div>
+              <code id="live-hash" class="hash-pill">—</code>
+            </div>
+          </div>
+
+          <div id="live-state-fields" class="rounded-lg overflow-hidden" style="border:1px solid #111825;">
+            <p class="text-xs text-slate-600 italic p-3">State appears after first execution…</p>
+          </div>
+        </div>
+
+        <!-- Epoch history -->
+        <div class="card p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <p class="section-label mb-0.5">Epoch History</p>
+              <p class="text-xs text-slate-600">Deterministic state transitions</p>
+            </div>
+            <span id="epoch-count" class="badge badge-gray">0 epochs</span>
+          </div>
+          <div id="epoch-list" class="space-y-2.5 max-h-[420px] overflow-y-auto scrollbar-thin pr-1">
+            <p class="text-xs text-slate-700 italic">No epochs yet — execute an operation to begin.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ══════════ TOAST ══════════ -->
+<div id="toast-container"></div>
+
+<script>
+// ════════════════════════════════════════════════════════════════════
+//  Sample Documents
+// ════════════════════════════════════════════════════════════════════
+
+const SAMPLES = {
+  counter: `name: Demo Counter
+counter: 0
+contracts:
+  aliceChannel:
+    type: Conversation/Timeline Channel
+  bobChannel:
+    type: Conversation/Timeline Channel
+  increment:
+    type: Conversation/Operation
+    channel: aliceChannel
+    request:
+      type: Integer
+      description: Amount to add
+  decrement:
+    type: Conversation/Operation
+    channel: bobChannel
+    request:
+      type: Integer
+      description: Amount to subtract
+  incrementHandler:
+    type: Conversation/Sequential Workflow Operation
+    operation: increment
+    steps:
+      - name: ApplyIncrement
+        type: Conversation/Update Document
+        changeset:
+          - op: replace
+            path: /counter
+            val: \${event.message.request + document('/counter')}
+  decrementHandler:
+    type: Conversation/Sequential Workflow Operation
+    operation: decrement
+    steps:
+      - name: ApplyDecrement
+        type: Conversation/Update Document
+        changeset:
+          - op: replace
+            path: /counter
+            val: \${document('/counter') - event.message.request}`,
+
+  notes: `name: Shared Notes
+notes: []
+contracts:
+  aliceChannel:
+    type: Conversation/Timeline Channel
+  bobChannel:
+    type: Conversation/Timeline Channel
+  addNote:
+    type: Conversation/Operation
+    channel: aliceChannel
+    request:
+      type: String
+      description: Note text to add
+  respondNote:
+    type: Conversation/Operation
+    channel: bobChannel
+    request:
+      type: String
+      description: Response or reply note`,
+
+  tracker: `name: Status Tracker
+status: Draft
+contracts:
+  ownerChannel:
+    type: Conversation/Timeline Channel
+  reviewerChannel:
+    type: Conversation/Timeline Channel
+  updateStatus:
+    type: Conversation/Operation
+    channel: ownerChannel
+    request:
+      type: String
+      description: New status (e.g. "In Review", "Final Review")
+  setReviewDecision:
+    type: Conversation/Operation
+    channel: reviewerChannel
+    request:
+      type: String
+      description: Review decision (e.g. "Approved ✓", "Rejected ✗")`,
+}
+
+const DEFAULT_USERNAMES = {
+  aliceChannel:    'alice',
+  bobChannel:      'bob',
+  ownerChannel:    'alice',
+  reviewerChannel: 'bob',
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  State
+// ════════════════════════════════════════════════════════════════════
+
+const st = {
+  currentStep:   1,
+  parsedDoc:     null,   // parsed YAML object
+  docAnalysis:   null,   // { name, stateFields, channels, operations, workflows, fingerprint }
+  docId:         null,
+  participants:  {},     // channelName → { username, timelineId, channelId, sessionId }
+  sessionId:     null,   // canonical session (first participant's)
+  epochs:        [],     // epoch records from API
+  lastSnapshot:  null,
+  busy:          false,
+  editorMode:    'yaml', // 'yaml' | 'json'
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  API
+// ════════════════════════════════════════════════════════════════════
+
+async function api(method, path, body) {
+  const opts = { method, headers:{'Content-Type':'application/json'} }
+  if (body !== undefined) opts.body = JSON.stringify(body)
+  const res  = await fetch(path, opts)
+  const data = await res.json()
+  if (!res.ok) throw Object.assign(new Error(data.error||`HTTP ${res.status}`), { status:res.status })
+  return data
+}
+const apiGet  = p     => api('GET',  p)
+const apiPost = (p,b) => api('POST', p, b)
+
+// ════════════════════════════════════════════════════════════════════
+//  Toast
+// ════════════════════════════════════════════════════════════════════
+
+function toast(msg, type='info') {
+  const c = { success:'#052e16,#4ade80,#166534', error:'#2d0a0a,#f87171,#7f1d1d', info:'#0c1a40,#60a5fa,#1e3a8a', warn:'#2d2006,#fbbf24,#78350f' }
+  const [bg,fg,br] = (c[type]||c.info).split(',')
+  const el = document.createElement('div')
+  el.className = 'toast-enter rounded-lg px-3.5 py-2.5 text-sm font-medium'
+  el.style.cssText = `background:${bg};color:${fg};border:1px solid ${br};`
+  el.textContent = msg
+  document.getElementById('toast-container').prepend(el)
+  setTimeout(()=>{ el.classList.replace('toast-enter','toast-exit'); setTimeout(()=>el.remove(),300) }, 3500)
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  Helpers
+// ════════════════════════════════════════════════════════════════════
+
+function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+function short(h)  { return h ? h.slice(0,10)+'…' : '—' }
+
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str))
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('')
+}
+
+function canonicalJson(obj) {
+  if (obj === null || typeof obj !== 'object') return JSON.stringify(obj)
+  if (Array.isArray(obj)) return '[' + obj.map(canonicalJson).join(',') + ']'
+  const keys = Object.keys(obj).sort()
+  return '{' + keys.map(k => JSON.stringify(k)+':'+canonicalJson(obj[k])).join(',') + '}'
+}
+
+// Map a document operation to a backend operation_request
+function resolveBackendOp(opName, opDef, rawValue) {
+  const name    = opName.toLowerCase()
+  const reqType = opDef?.request?.type || ''
+  if (reqType === 'Integer' || reqType === 'Number') {
+    const n = parseFloat(rawValue) || 0
+    if (name.includes('decrement')||name.includes('decrease')||name.includes('sub')||name.includes('remove')) {
+      return { type:'increment', amount:-Math.abs(n) }
+    }
+    return { type:'increment', amount:n }
+  }
+  if (reqType === 'String') {
+    if (name.includes('status')||name.includes('title')||name.includes('phase')||name.includes('decision')) {
+      return { type:'set_title', title:String(rawValue) }
+    }
+    return { type:'add_note', text:String(rawValue) }
+  }
+  return { type:'noop' }
+}
+
+// Map a state_snapshot field to document-level display
+function getDocStateValue(snapshot, fieldKey) {
+  if (!snapshot) return null
+  if (fieldKey === 'counter') return snapshot.counter ?? 0
+  if (fieldKey === 'notes')   return snapshot.notes   ?? []
+  return snapshot.title ?? ''
+}
+
+// Format a state value for display
+function fmtVal(v) {
+  if (v === null || v === undefined) return '<span style="color:#4a5a8a;">null</span>'
+  if (Array.isArray(v)) {
+    if (v.length === 0) return '<span style="color:#4a5a8a;">[ ]</span>'
+    return `<span style="color:#94a3b8;">[${v.length} items]</span>`
+  }
+  if (typeof v === 'number') return `<span style="color:#fbbf24;">${v}</span>`
+  if (typeof v === 'boolean') return `<span style="color:#f472b6;">${v}</span>`
+  return `<span style="color:#86efac;">"${escHtml(String(v))}"</span>`
+}
+
+function getBadgeClass(i) {
+  const cls = ['badge-blue','badge-green','badge-purple','badge-amber','badge-rose']
+  return cls[i % cls.length]
+}
+
+function getChCardClass(i) {
+  const cls = ['ch-card-alice','ch-card-bob','ch-card-c','ch-card-d']
+  return cls[i % cls.length]
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  Document Analysis
+// ════════════════════════════════════════════════════════════════════
+
+function analyzeDoc(obj) {
+  const RESERVED = new Set(['name','type','kind','contracts'])
+  const name = obj.name || 'Unnamed Document'
+  const type = obj.type || ''
+  const contracts = obj.contracts || {}
+
+  const stateFields = Object.entries(obj)
+    .filter(([k]) => !RESERVED.has(k))
+    .map(([k, v]) => ({ key:k, initialValue:v, type:typeof v === 'number' ? 'Integer' : Array.isArray(v) ? 'Array' : 'String' }))
+
+  const channels   = []
+  const operations = []
+  const workflows  = []
+
+  for (const [k, v] of Object.entries(contracts)) {
+    const t = String(v?.type || '')
+    if (t.includes('Channel')) {
+      channels.push({ name:k, def:v })
+    } else if (t.includes('Workflow') || t.includes('Sequential')) {
+      workflows.push({ name:k, def:v, operation:v.operation||'', stepsCount:(v.steps||[]).length })
+    } else if (t.includes('Operation')) {
+      operations.push({ name:k, def:v, channel:v.channel||'', reqType:v.request?.type||'—', reqDesc:v.request?.description||'' })
+    }
+  }
+
+  // Determine initial_title for document creation
+  const stringField = stateFields.find(f => f.type === 'String' && f.key !== 'name')
+  const initialTitle = stringField ? String(stringField.initialValue) : name
+
+  return { name, type, stateFields, channels, operations, workflows, initialTitle }
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  YAML Syntax Highlighting
+// ════════════════════════════════════════════════════════════════════
+
+function highlightYaml(raw) {
+  return escHtml(raw)
+    .replace(/^(\s*)(#.+)$/gm,   '$1<span class="yl-comment">$2</span>')
+    .replace(/^(\s*)([a-zA-Z_][a-zA-Z0-9_-]*):/gm, '$1<span class="yl-key">$2</span>:')
+    .replace(/: (Conversation\/[^\n<]+)/g, ': <span class="yl-type">$1</span>')
+    .replace(/: (\$\{[^\n<]+\})/g, ': <span class="yl-val-str">$1</span>')
+    .replace(/: (true|false|null)/g, ': <span class="yl-val-kw">$1</span>')
+    .replace(/: (-?\d+\.?\d*)/g, ': <span class="yl-val-num">$1</span>')
+    .replace(/: ([^\n<{]+)$/gm, (m, val) => {
+      if (val.startsWith('<')) return m
+      const stripped = val.trim()
+      if (/^-?\d/.test(stripped)) return m
+      if (stripped === 'true'||stripped === 'false'||stripped === 'null') return m
+      return `: <span class="yl-val-str">${val}</span>`
+    })
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  Step Navigation
+// ════════════════════════════════════════════════════════════════════
+
+function goToStep(n) {
+  document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'))
+  document.getElementById(`step-${n}`).classList.add('active')
+  st.currentStep = n
+
+  for (let i = 1; i <= 3; i++) {
+    const node  = document.getElementById(`node-${i}`)
+    const label = document.getElementById(`label-${i}`)
+    node.className  = 'step-node ' + (i < n ? 'step-node-done' : i === n ? 'step-node-active' : 'step-node-pending')
+    label.className = 'text-xs font-semibold ' + (i < n ? 'step-label-done' : i === n ? 'step-label-active' : 'step-label-pending') + ' text-center leading-tight'
+    node.textContent = i < n ? '✓' : String(i)
+    if (i < 3) {
+      const conn = document.getElementById(`conn-${i}`)
+      conn.className = 'step-connector ' + (i < n ? 'step-connector-done' : i === n ? 'step-connector-active' : 'step-connector-pending')
+    }
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  Step 1 — Document
+// ════════════════════════════════════════════════════════════════════
+
+let parseTimer = null
+
+function onEditorChange() {
+  clearTimeout(parseTimer)
+  parseTimer = setTimeout(parseAndPreview, 300)
+}
+
+async function parseAndPreview() {
+  const raw = document.getElementById('doc-editor').value.trim()
+  const statusEl = document.getElementById('parse-status')
+
+  if (!raw) {
+    setParseStatus('empty', '—')
+    setOverviewVisible(false)
+    document.getElementById('btn-to-step2').disabled = true
+    return
+  }
+
+  let obj
+  try {
+    if (raw.startsWith('{') || raw.startsWith('[')) {
+      obj = JSON.parse(raw)
+    } else {
+      obj = jsyaml.load(raw)
+    }
+    if (typeof obj !== 'object' || obj === null) throw new Error('Document must be an object')
+  } catch (err) {
+    setParseStatus('error', `Parse error: ${err.message}`)
+    setOverviewVisible(false)
+    document.getElementById('btn-to-step2').disabled = true
+    return
+  }
+
+  const analysis = analyzeDoc(obj)
+  if (analysis.channels.length === 0) {
+    setParseStatus('warn', 'No channels declared')
+    setOverviewVisible(false)
+    document.getElementById('btn-to-step2').disabled = true
+    return
+  }
+
+  st.parsedDoc   = obj
+  st.docAnalysis = analysis
+
+  // Compute fingerprint
+  const fp = await sha256(canonicalJson(obj))
+  analysis.fingerprint = fp.slice(0, 24)
+
+  setParseStatus('ok', 'valid')
+  renderOverview(analysis)
+  document.getElementById('btn-to-step2').disabled = false
+}
+
+function setParseStatus(state, msg) {
+  const el = document.getElementById('parse-status')
+  const colors = { ok:'#4ade80', warn:'#fbbf24', error:'#f87171', empty:'#334155' }
+  const c = colors[state] || '#334155'
+  el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full" style="background:${c};flex-shrink:0;"></span> <span style="color:${c};">${escHtml(msg)}</span>`
+}
+
+function setOverviewVisible(v) {
+  document.getElementById('doc-overview-empty').classList.toggle('hidden', v)
+  document.getElementById('doc-overview').classList.toggle('hidden', !v)
+}
+
+function renderOverview(a) {
+  setOverviewVisible(true)
+  document.getElementById('ov-name').textContent = a.name
+  document.getElementById('ov-type').textContent = a.type || ''
+  document.getElementById('ov-fingerprint').textContent = a.fingerprint || '—'
+
+  // State fields
+  const sfEl = document.getElementById('ov-state-fields')
+  sfEl.innerHTML = a.stateFields.map(f => `
+    <div class="tree-item">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3b4f7a" stroke-width="2.5" class="shrink-0 mt-0.5"><circle cx="12" cy="12" r="3"/></svg>
+      <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+        <span class="text-xs font-mono text-blue-300/80">${escHtml(f.key)}</span>
+        <div class="flex items-center gap-1.5">
+          <span class="text-xs text-slate-600 mono">${fmtVal(f.initialValue)}</span>
+          <span class="badge badge-gray" style="font-size:.6rem;">${f.type}</span>
+        </div>
+      </div>
+    </div>
+  `).join('')
+
+  // Channels
+  const chEl = document.getElementById('ov-channels')
+  chEl.innerHTML = a.channels.map((ch, i) => `
+    <div class="tree-item">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="${['#3b82f6','#10b981','#c084fc','#fbbf24'][i%4]}" stroke-width="2.5" class="shrink-0 mt-0.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13 19.79 19.79 0 0 1 1.61 4.38a2 2 0 0 1 1.99-2.18h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6 6l.92-.92a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21.73 17z"/></svg>
+      <span class="text-xs mono text-slate-300">${escHtml(ch.name)}</span>
+      <span class="badge ${getBadgeClass(i)} ml-auto">ch</span>
+    </div>
+  `).join('')
+
+  // Operations
+  const opEl = document.getElementById('ov-ops')
+  opEl.innerHTML = a.operations.map((op, i) => {
+    const chIdx = a.channels.findIndex(c => c.name === op.channel)
+    return `
+    <div class="tree-item">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.5" class="shrink-0 mt-0.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold text-slate-200">${escHtml(op.name)}</span>
+          <span class="badge badge-blue" style="font-size:.6rem;">op</span>
+        </div>
+        <div class="flex items-center gap-1.5 mt-0.5">
+          <span class="text-xs text-slate-600">via</span>
+          <span class="text-xs mono" style="color:${['#3b82f6','#10b981','#c084fc','#fbbf24'][Math.max(0,chIdx)%4]};">${escHtml(op.channel||'—')}</span>
+          <span class="text-xs text-slate-700">·</span>
+          <span class="badge badge-gray" style="font-size:.6rem;">${escHtml(op.reqType)}</span>
+        </div>
+      </div>
+    </div>
+  `}).join('')
+
+  // Workflows
+  const wfEl = document.getElementById('ov-workflows')
+  const wfWrap = document.getElementById('ov-workflows-wrap')
+  if (a.workflows.length > 0) {
+    wfWrap.classList.remove('hidden')
+    wfEl.innerHTML = a.workflows.map(w => `
+      <div class="tree-item">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2.5" class="shrink-0 mt-0.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-slate-300">${escHtml(w.name)}</span>
+            <span class="badge badge-purple" style="font-size:.6rem;">workflow</span>
+          </div>
+          ${w.operation ? `<span class="text-xs text-slate-600">triggered by <span class="mono text-slate-400">${escHtml(w.operation)}</span> · ${w.stepsCount} step${w.stepsCount!==1?'s':''}</span>` : ''}
+        </div>
+      </div>
+    `).join('')
+  } else {
+    wfWrap.classList.add('hidden')
+  }
+}
+
+function loadSample(name) {
+  const yaml = SAMPLES[name]
+  if (!yaml) return
+  const editor = document.getElementById('doc-editor')
+  editor.value = yaml
+  onEditorChange()
+  // highlight tab
+  document.getElementById('tab-yaml').style.cssText = 'border-color:#3b5bdb;color:#60a5fa;background:#0c1a40;'
+  document.getElementById('tab-json').style.cssText = ''
+  st.editorMode = 'yaml'
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  Step 2 — Configure Channels
+// ════════════════════════════════════════════════════════════════════
+
+function enterStep2() {
+  if (!st.docAnalysis) return
+  const a = st.docAnalysis
+  goToStep(2)
+
+  // Populate summary sidebar
+  document.getElementById('s2-doc-name').textContent     = a.name
+  document.getElementById('s2-fingerprint').textContent  = a.fingerprint ? a.fingerprint+'…' : '—'
+
+  const spEl = document.getElementById('s2-state-preview')
+  spEl.innerHTML = a.stateFields.map(f => `
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-xs mono text-slate-400">${escHtml(f.key)}</span>
+      <span class="text-xs mono text-slate-600">${fmtVal(f.initialValue)}</span>
+    </div>
+  `).join('')
+
+  const bdgEl = document.getElementById('s2-badges')
+  bdgEl.innerHTML = a.channels.map((c,i)=>`<span class="badge ${getBadgeClass(i)}">${escHtml(c.name)}</span>`).join('')
+
+  // Render channel cards
+  const cCards = document.getElementById('channel-cards')
+  cCards.innerHTML = a.channels.map((ch, i) => {
+    const ops = a.operations.filter(op => op.channel === ch.name)
+    const defUser = DEFAULT_USERNAMES[ch.name] || `participant${i+1}`
+    return `
+    <div class="ch-card ${getChCardClass(i)}">
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-base">🔗</span>
+          <div>
+            <p class="text-sm font-bold text-white mono">${escHtml(ch.name)}</p>
+            <p class="text-xs text-slate-600">Timeline Channel · priority ${(i+1)*10}</p>
+          </div>
+        </div>
+        <span class="badge ${getBadgeClass(i)}">#${i+1}</span>
+      </div>
+      ${ops.length > 0 ? `
+      <div class="mb-3">
+        <p class="section-label mb-1.5">Operations on this channel</p>
+        <div class="flex flex-wrap gap-1.5">
+          ${ops.map(op=>`
+            <div class="flex items-center gap-1 px-2 py-1 rounded" style="background:#0d1620;border:1px solid #1a2a45;">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              <span class="text-xs mono text-slate-300">${escHtml(op.name)}</span>
+              <span class="badge badge-gray ml-1" style="font-size:.6rem;">${escHtml(op.reqType)}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>` : ''}
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="section-label mb-1.5 block">Participant Username</label>
+          <input type="text" class="input-field ch-username" data-channel="${escHtml(ch.name)}" value="${escHtml(defUser)}" placeholder="username" />
+        </div>
+        <div>
+          <label class="section-label mb-1.5 block">Role</label>
+          <div class="flex gap-1.5">
+            <button class="role-pill active" data-channel="${escHtml(ch.name)}" data-role="human">Human</button>
+            <button class="role-pill inactive" data-channel="${escHtml(ch.name)}" data-role="agent">Agent</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `}).join('')
+}
+
+async function initializeDocument() {
+  if (st.busy || !st.docAnalysis) return
+  const a = st.docAnalysis
+  const btn = document.getElementById('btn-initialize')
+  const lbl = document.getElementById('init-label')
+
+  // Gather usernames
+  const bindings = {}
+  document.querySelectorAll('.ch-username').forEach(inp => {
+    const ch = inp.dataset.channel
+    const user = inp.value.trim()
+    if (ch && user) bindings[ch] = user
+  })
+  if (Object.keys(bindings).length < a.channels.length) {
+    toast('All channels must have a username', 'error'); return
+  }
+
+  st.busy = true; btn.disabled = true
+  const setLbl = t => { lbl.textContent = t }
+
+  try {
+    setLbl('Creating document…')
+    const doc = await apiPost('/documents', {
+      name:          a.name,
+      initial_title: a.initialTitle,
+    })
+    st.docId = doc.id
+
+    const resultLines = [`<div class="flex items-center gap-2"><span class="badge badge-green">doc</span><code class="hash-pill text-xs">${short(doc.id)}</code></div>`]
+
+    for (const ch of a.channels) {
+      const username = bindings[ch.name]
+      setLbl(`Joining as ${username}…`)
+      const joined = await apiPost(`/documents/${doc.id}/join`, { username })
+      st.participants[ch.name] = {
+        username,
+        timelineId: joined.timeline_id,
+        channelId:  joined.channel_id,
+        sessionId:  joined.session_id,
+      }
+      if (!st.sessionId) st.sessionId = joined.session_id
+      resultLines.push(`<div class="flex items-center gap-2"><span class="badge ${getBadgeClass(a.channels.indexOf(ch))}">joined</span><span class="text-xs text-slate-400 mono">${escHtml(username)}</span><code class="hash-pill text-xs">${short(joined.timeline_id)}</code></div>`)
+    }
+
+    document.getElementById('s2-result').classList.remove('hidden')
+    document.getElementById('s2-result-body').innerHTML = resultLines.join('')
+
+    toast(`Document initialized — ${a.channels.length} participants ready`, 'success')
+    prepareStep3()
+    setTimeout(() => goToStep(3), 600)
+
+  } catch (err) {
+    toast(`Init failed: ${err.message}`, 'error')
+    btn.disabled = false
+  } finally {
+    st.busy = false
+    lbl.textContent = 'Initialize Document'
+    btn.disabled = false
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  Step 3 — Run
+// ════════════════════════════════════════════════════════════════════
+
+function prepareStep3() {
+  const a = st.docAnalysis
+  if (!a) return
+
+  // Render operation cards
+  const opEl = document.getElementById('op-cards')
+  opEl.innerHTML = a.operations.map((op, i) => {
+    const participant = st.participants[op.channel]
+    const needsInput  = op.reqType !== '—' && op.reqType !== 'Void'
+    const isInt = op.reqType === 'Integer' || op.reqType === 'Number'
+    const chIdx = a.channels.findIndex(c => c.name === op.channel)
+    const accentColor = ['#3b82f6','#10b981','#c084fc','#fbbf24'][Math.max(0,chIdx)%4]
+
+    return `
+    <div class="op-card">
+      <div class="px-4 pt-3 pb-2 flex items-start gap-3" style="border-left:3px solid ${accentColor};">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 mb-0.5">
+            <p class="text-sm font-bold text-white">${escHtml(op.name)}</p>
+            <span class="badge ${getBadgeClass(chIdx)}" style="font-size:.6rem;">${escHtml(op.reqType)}</span>
+          </div>
+          <p class="text-xs text-slate-600">
+            via <span class="mono" style="color:${accentColor};">${escHtml(op.channel)}</span>
+            ${participant ? ` · <span class="text-slate-500">${escHtml(participant.username)}</span>` : ''}
+          </p>
+          ${op.reqDesc ? `<p class="text-xs text-slate-700 mt-0.5 italic">${escHtml(op.reqDesc)}</p>` : ''}
+        </div>
+      </div>
+      ${needsInput ? `
+      <div class="px-4 py-2 border-t border-slate-900">
+        <input
+          id="op-input-${escHtml(op.name)}"
+          type="${isInt ? 'number' : 'text'}"
+          class="input-field text-sm"
+          placeholder="${isInt ? 'Enter amount…' : 'Enter value…'}"
+          ${isInt ? 'value="1" min="0"' : ''}
+        />
+      </div>` : ''}
+      <div class="px-4 py-2.5 border-t border-slate-900 flex items-center gap-2">
+        <button class="btn-exec exec-op-btn" data-op="${escHtml(op.name)}" data-channel="${escHtml(op.channel)}" style="flex:1;justify-content:center;">
+          <svg id="exec-icon-${escHtml(op.name)}" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="pointer-events:none"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span id="exec-label-${escHtml(op.name)}">Execute</span>
+        </button>
+      </div>
+    </div>
+  `}).join('')
+}
+
+async function executeOperation(opName, channelName) {
+  if (st.busy) return
+  const a = st.docAnalysis
+  const op = a.operations.find(o => o.name === opName)
+  const participant = st.participants[channelName]
+  if (!op || !participant) { toast('Operation or participant not found', 'error'); return }
+
+  const inputEl = document.getElementById(`op-input-${opName}`)
+  const rawVal  = inputEl ? inputEl.value : ''
+
+  const btnLbl  = document.getElementById(`exec-label-${opName}`)
+  const btnIcon = document.getElementById(`exec-icon-${opName}`)
+  const btn     = document.querySelector(`[data-op="${opName}"]`)
+
+  st.busy = true
+  btn.disabled = true
+  btnLbl.textContent = 'Executing…'
+  btnIcon.outerHTML = `<svg id="exec-icon-${opName}" class="spinner" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="pointer-events:none"><circle cx="12" cy="12" r="10" stroke-opacity=".25"/><path d="M12 2a10 10 0 0 1 10 10"/></svg>`
+
+  try {
+    const opReq = resolveBackendOp(opName, op.def, rawVal)
+
+    // Append timeline entry
+    await apiPost(`/timelines/${participant.timelineId}/entries`, {
+      username:          participant.username,
+      channel_id:        participant.channelId,
+      operation_request: opReq,
+      dependencies:      { observed_heads:{} },
+    })
+
+    // Process all sessions
+    const allSessions = [...new Set(Object.values(st.participants).map(p=>p.sessionId))]
+    await Promise.all(allSessions.map(sid => apiPost(`/sessions/${sid}/process`, {})))
+
+    await refreshState()
+    toast(`${opName} executed`, 'success')
+
+  } catch (err) {
+    toast(`Execute failed: ${err.message}`, 'error')
+  } finally {
+    st.busy = false
+    btn.disabled = false
+    const freshLbl  = document.getElementById(`exec-label-${opName}`)
+    const freshIcon = document.getElementById(`exec-icon-${opName}`)
+    if (freshLbl)  freshLbl.textContent = 'Execute'
+    if (freshIcon) freshIcon.outerHTML  = `<svg id="exec-icon-${opName}" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="pointer-events:none"><polygon points="5 3 19 12 5 21 5 3"/></svg>`
+  }
+}
+
+async function refreshState() {
+  if (!st.sessionId) return
+  const a = st.docAnalysis
+
+  const [session, epochs] = await Promise.all([
+    apiGet(`/sessions/${st.sessionId}`),
+    apiGet(`/sessions/${st.sessionId}/epochs`),
+  ])
+
+  const snapshot = session.state_snapshot
+
+  // Update status indicator
+  document.getElementById('state-status-dot').style.background  = session.current_epoch > 0 ? '#4ade80' : '#475569'
+  document.getElementById('state-status-text').textContent       = session.status || 'idle'
+  document.getElementById('live-epoch').textContent              = session.current_epoch ?? 0
+  document.getElementById('live-hash').textContent               = short(session.state_hash)
+
+  // State fields
+  const sfEl = document.getElementById('live-state-fields')
+  if (a && snapshot) {
+    sfEl.innerHTML = a.stateFields.map(f => {
+      const val = getDocStateValue(snapshot, f.key)
+      const displayVal = Array.isArray(val)
+        ? val.length === 0
+          ? '<span style="color:#4a5a8a;font-size:.75rem;">empty</span>'
+          : `<div class="space-y-0.5 mt-1">${val.map((item,i)=>`<div class="flex gap-2"><span style="color:#4a5a8a;font-size:.68rem;font-family:monospace;">${String(i+1).padStart(2,'0')}</span><span style="color:#86efac;font-size:.75rem;">${escHtml(String(item))}</span></div>`).join('')}</div>`
+        : `<span>${fmtVal(val)}</span>`
+      return `
+      <div class="state-row">
+        <span class="text-xs font-mono text-blue-300/70 shrink-0">${escHtml(f.key)}</span>
+        <div class="text-right">${displayVal}</div>
+      </div>`
+    }).join('')
+  }
+
+  // Epoch history
+  st.epochs = epochs || []
+  renderEpochs(st.epochs, a)
+  st.lastSnapshot = snapshot
+}
+
+function renderEpochs(epochs, a) {
+  const el = document.getElementById('epoch-list')
+  document.getElementById('epoch-count').textContent = `${epochs.length} epoch${epochs.length!==1?'s':''}`
+
+  if (epochs.length === 0) {
+    el.innerHTML = `<p class="text-xs text-slate-700 italic">No epochs yet — execute an operation to begin.</p>`
+    return
+  }
+
+  el.innerHTML = epochs.map((ep, idx) => {
+    const isCommitted = ep.status === 'committed'
+    const entryHashes = Array.isArray(ep.ordered_entry_hashes) ? ep.ordered_entry_hashes : []
+
+    // State diff: compare snapshot to previous
+    const prevEp   = epochs[idx + 1]
+    const prevSnap = prevEp?.state_snapshot
+    const curSnap  = ep.state_snapshot
+
+    const diffLines = a ? a.stateFields.map(f => {
+      const before = getDocStateValue(prevSnap, f.key)
+      const after  = getDocStateValue(curSnap,  f.key)
+      const changed = JSON.stringify(before) !== JSON.stringify(after)
+      if (!changed && idx < epochs.length - 1) return null
+      const bStr = Array.isArray(before) ? `[${before?.length??0}]` : String(before ?? '—')
+      const aStr = Array.isArray(after)  ? `[${after?.length??0}]`  : String(after  ?? '—')
+      return { key:f.key, before:bStr, after:aStr, changed }
+    }).filter(Boolean) : []
+
+    return `
+    <div class="epoch-card animate-fade-up">
+      <div class="px-3 py-2.5 flex items-center gap-3" style="background:#0a1220;">
+        <div class="w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold shrink-0" style="background:${isCommitted?'#052e16':'#2d0a0a'};color:${isCommitted?'#4ade80':'#f87171'};">
+          ${ep.epoch}
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-slate-200">Epoch ${ep.epoch}</span>
+            <span class="badge ${isCommitted?'badge-green':'badge-rose'}">${isCommitted?'committed':'failed'}</span>
+            <span class="text-xs text-slate-600">${entryHashes.length} entr${entryHashes.length!==1?'ies':'y'}</span>
+          </div>
+          <div class="flex items-center gap-2 mt-0.5">
+            <code class="hash-pill" style="font-size:.62rem;">${short(ep.state_hash_before)}</code>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#4a5a8a" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            <code class="hash-pill" style="font-size:.62rem;color:#4ade80;">${short(ep.state_hash_after)}</code>
+          </div>
+        </div>
+      </div>
+
+      ${diffLines.length > 0 ? `
+      <div class="px-3 py-2 border-t border-slate-900/80">
+        <p class="section-label mb-1.5">State Changes</p>
+        ${diffLines.map(d => `
+          <div class="flex items-center gap-2 py-0.5">
+            <span class="text-xs mono text-blue-300/60 w-20 shrink-0 truncate">${escHtml(d.key)}</span>
+            ${d.changed ? `
+              <span class="text-xs mono diff-minus">${escHtml(d.before)}</span>
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#4a5a8a" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+              <span class="text-xs mono diff-plus font-semibold">${escHtml(d.after)}</span>
+            ` : `<span class="text-xs mono text-slate-700">${escHtml(d.after)}</span>`}
+          </div>
+        `).join('')}
+      </div>` : ''}
+
+      ${entryHashes.length > 0 ? `
+      <details class="border-t border-slate-900/60">
+        <summary class="px-3 py-1.5 text-xs text-slate-700 cursor-pointer hover:text-slate-500 flex items-center gap-1.5 select-none">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          ${entryHashes.length} entry hash${entryHashes.length!==1?'es':''}
+        </summary>
+        <div class="px-3 pb-2 space-y-1">
+          ${entryHashes.map((h,i) => `
+            <div class="flex items-center gap-2">
+              <span class="text-xs mono text-slate-700">${i+1}.</span>
+              <code class="hash-pill text-xs">${h.slice(0,20)}…</code>
+            </div>
+          `).join('')}
+        </div>
+      </details>` : ''}
+    </div>`
+  }).join('')
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  Event Delegation
+// ════════════════════════════════════════════════════════════════════
+
+document.addEventListener('click', function(e) {
+  // Sample picker
+  const sampleBtn = e.target.closest('.sample-btn')
+  if (sampleBtn) { loadSample(sampleBtn.dataset.sample); return }
+
+  // Format tabs
+  if (e.target.closest('#tab-yaml')) {
+    const editor = document.getElementById('doc-editor')
+    if (st.parsedDoc && st.editorMode !== 'yaml') {
+      editor.value = jsyaml.dump(st.parsedDoc, { indent:2, lineWidth:-1 })
+      st.editorMode = 'yaml'
+    }
+    document.getElementById('tab-yaml').style.cssText = 'border-color:#3b5bdb;color:#60a5fa;background:#0c1a40;'
+    document.getElementById('tab-json').style.cssText = ''
+    return
+  }
+  if (e.target.closest('#tab-json')) {
+    const editor = document.getElementById('doc-editor')
+    if (st.parsedDoc && st.editorMode !== 'json') {
+      editor.value = JSON.stringify(st.parsedDoc, null, 2)
+      st.editorMode = 'json'
+    }
+    document.getElementById('tab-json').style.cssText = 'border-color:#3b5bdb;color:#60a5fa;background:#0c1a40;'
+    document.getElementById('tab-yaml').style.cssText = ''
+    return
+  }
+
+  // Step navigation
+  if (e.target.closest('#btn-to-step2')) { enterStep2(); return }
+  if (e.target.closest('#btn-back-1'))   { goToStep(1); return }
+  if (e.target.closest('#btn-back-2'))   { goToStep(2); return }
+  if (e.target.closest('#btn-initialize')) { initializeDocument(); return }
+
+  // Role pill toggle
+  const rolePill = e.target.closest('.role-pill')
+  if (rolePill) {
+    const channel = rolePill.dataset.channel
+    document.querySelectorAll(`.role-pill[data-channel="${channel}"]`).forEach(p => {
+      p.classList.toggle('active',   p.dataset.role === rolePill.dataset.role)
+      p.classList.toggle('inactive', p.dataset.role !== rolePill.dataset.role)
+    })
+    return
+  }
+
+  // Execute operation
+  const execBtn = e.target.closest('.exec-op-btn')
+  if (execBtn) { executeOperation(execBtn.dataset.op, execBtn.dataset.channel); return }
+})
+
+document.getElementById('doc-editor').addEventListener('input', onEditorChange)
+document.getElementById('doc-editor').addEventListener('paste', () => setTimeout(onEditorChange, 50))
+
+// ════════════════════════════════════════════════════════════════════
+//  Init — load default sample
+// ════════════════════════════════════════════════════════════════════
+
+loadSample('counter')
+</script>
+</body>
+</html>

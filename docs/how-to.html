@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How-To Guide — Blue Document Processor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <a href="index.html" class="topbar-brand">
+    <span class="dot"></span>
+    Blue Document Processor
+  </a>
+  <nav class="topbar-links">
+    <a href="index.html">Overview</a>
+    <a href="how-to.html" class="active">How-To Guide</a>
+    <a href="api.html">API Reference</a>
+  </nav>
+</header>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-group">
+      <p class="sidebar-group-label">Dashboard</p>
+      <a href="#dashboard-layout">Layout</a>
+      <a href="#seed-db">Seed the Database</a>
+      <a href="#create-document">Create a Document</a>
+      <a href="#join-document">Join as Collaborator</a>
+      <a href="#append-entry">Append an Entry</a>
+      <a href="#view-epochs">View Epochs</a>
+      <a href="#convergence">Check Convergence</a>
+    </div>
+    <div class="sidebar-group">
+      <p class="sidebar-group-label">Other Pages</p>
+      <a href="#live-demo">Live Demo</a>
+      <a href="#stepper">Stepper</a>
+    </div>
+    <div class="sidebar-group">
+      <p class="sidebar-group-label">Reference</p>
+      <a href="#common-tasks">Common Tasks</a>
+      <a href="#troubleshooting">Troubleshooting</a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <article class="content">
+
+      <h1>How-To Guide</h1>
+      <p class="lead">
+        Step-by-step instructions for every feature of Blue Document Processor —
+        from seeding demo data to verifying multi-session convergence.
+      </p>
+
+      <!-- ── DASHBOARD LAYOUT ── -->
+      <h2 id="dashboard-layout">Dashboard Layout</h2>
+
+      <div class="screenshot-wrap">
+        <div class="screenshot-placeholder">
+          <span class="ph-icon">🖥️</span>
+          <span>screenshots/dashboard-overview.png</span>
+          <span style="font-size:11px;opacity:.6;">Annotated dashboard sections</span>
+        </div>
+        <!-- <img src="screenshots/dashboard-overview.png" alt="Dashboard overview with annotated sections" /> -->
+      </div>
+      <p class="screenshot-caption">The dashboard is divided into four zones: header toolbar (top), Sessions panel (left column), Timelines panel (centre column), and Document Preview / Convergence panel (right column).</p>
+
+      <table>
+        <thead><tr><th>Zone</th><th>What it shows</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Header toolbar</strong></td><td>Health indicator, Seed DB button, Auto-refresh toggle, New Document button, Convergence check.</td></tr>
+          <tr><td><strong>Sessions panel</strong></td><td>One card per session — current epoch, frontier (total applied entries), state hash, Process and View Epochs buttons.</td></tr>
+          <tr><td><strong>Timelines panel</strong></td><td>One card per timeline — owner, entry count, head sequence, append entry form (expand to reveal).</td></tr>
+          <tr><td><strong>Document / Convergence panel</strong></td><td>Per-document convergence status, epoch history, state diffs. Opens when you click a document name or View Epochs.</td></tr>
+        </tbody>
+      </table>
+
+      <!-- ── SEED DB ── -->
+      <h2 id="seed-db">Seed the Database</h2>
+      <p>
+        Seeding creates a ready-made scenario with three users (<strong>alice</strong>,
+        <strong>bob</strong>, <strong>carol</strong>), one shared document
+        (<em>Blue Contract</em>), two sessions, and a set of timeline entries waiting to be
+        processed.
+      </p>
+
+      <ol class="steps">
+        <li>
+          <div class="step-body">
+            <h4>Click "Seed DB" in the top toolbar</h4>
+            <p>The button is in the header. A green toast confirms success.</p>
+            <div class="screenshot-wrap">
+              <div class="screenshot-placeholder" style="min-height:100px;">
+                <span class="ph-icon">🌱</span>
+                <span>screenshots/seed-button.png</span>
+              </div>
+              <!-- <img src="screenshots/seed-button.png" alt="Seed DB button in the header toolbar" /> -->
+            </div>
+          </div>
+        </li>
+        <li>
+          <div class="step-body">
+            <h4>Session and timeline cards appear automatically</h4>
+            <p>
+              The dashboard refreshes every 5 seconds. You'll see two sessions
+              (<em>alice-session</em>, <em>bob-session</em>) and two timelines
+              (<em>alice-main</em>, <em>bob-main</em>).
+            </p>
+          </div>
+        </li>
+        <li>
+          <div class="step-body">
+            <h4>Process sessions to create epochs</h4>
+            <p>
+              Click <strong>Process</strong> on any session card. The epoch counter
+              advances and a new state hash appears. Processing is now also triggered
+              automatically whenever you append an entry.
+            </p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="callout tip">
+        <span class="callout-icon">✅</span>
+        <div class="callout-body">Seeding is <strong>idempotent</strong> — clicking Seed DB multiple times is safe. Existing rows are preserved.</div>
+      </div>
+
+      <!-- ── CREATE DOCUMENT ── -->
+      <h2 id="create-document">Create a Document</h2>
+      <p>
+        A document is the shared state object that all collaborators write to.
+        You can create as many documents as you like.
+      </p>
+
+      <ol class="steps">
+        <li>
+          <div class="step-body">
+            <h4>Click "New Document" in the header</h4>
+            <div class="screenshot-wrap">
+              <div class="screenshot-placeholder" style="min-height:120px;">
+                <span class="ph-icon">📄</span>
+                <span>screenshots/create-document.png</span>
+                <span style="font-size:11px;opacity:.6;">New Document modal — name field + Create button</span>
+              </div>
+              <!-- <img src="screenshots/create-document.png" alt="New Document modal" /> -->
+            </div>
+          </div>
+        </li>
+        <li>
+          <div class="step-body">
+            <h4>Enter a document name and click Create</h4>
+            <p>
+              The document is created with an empty initial state
+              <code>{ title: "", counter: 0, notes: [] }</code>.
+              It appears in the Documents section.
+            </p>
+          </div>
+        </li>
+        <li>
+          <div class="step-body">
+            <h4>Share the invite link with collaborators</h4>
+            <p>
+              Click <strong>Copy Invite Link</strong> on the document card.
+              Anyone opening that link will see the join modal pre-filled with the
+              document name.
+            </p>
+            <div class="screenshot-wrap">
+              <div class="screenshot-placeholder" style="min-height:100px;">
+                <span class="ph-icon">🔗</span>
+                <span>screenshots/invite-link.png</span>
+                <span style="font-size:11px;opacity:.6;">Document card showing Copy Invite Link button</span>
+              </div>
+              <!-- <img src="screenshots/invite-link.png" alt="Document card with Copy Invite Link button" /> -->
+            </div>
+          </div>
+        </li>
+      </ol>
+
+      <!-- ── JOIN DOCUMENT ── -->
+      <h2 id="join-document">Join as a Collaborator</h2>
+      <p>
+        Joining a document creates a dedicated <strong>timeline</strong> (your write
+        channel), a <strong>channel binding</strong> (connects your timeline to the
+        document), and a <strong>session</strong> (your replay worker).
+      </p>
+
+      <ol class="steps">
+        <li>
+          <div class="step-body">
+            <h4>Click Join on a document card, or open an invite link</h4>
+            <p>Both routes open the same Join modal.</p>
+            <div class="screenshot-wrap">
+              <div class="screenshot-placeholder" style="min-height:120px;">
+                <span class="ph-icon">🤝</span>
+                <span>screenshots/join-modal.png</span>
+                <span style="font-size:11px;opacity:.6;">Join modal — enter username to create your timeline and session</span>
+              </div>
+              <!-- <img src="screenshots/join-modal.png" alt="Join document modal" /> -->
+            </div>
+          </div>
+        </li>
+        <li>
+          <div class="step-body">
+            <h4>Enter a unique username and click Join</h4>
+            <p>
+              The username becomes both your user account and your timeline owner.
+              Use something distinctive like <code>alice</code>, <code>bob</code>, or
+              your own name — lowercase, no spaces.
+            </p>
+          </div>
+        </li>
+        <li>
+          <div class="step-body">
+            <h4>Your timeline card appears</h4>
+            <p>
+              After joining, the page scrolls to your new timeline card (highlighted
+              briefly in blue) with the append form pre-filled with your username and
+              channel.
+            </p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="callout warning">
+        <span class="callout-icon">⚠️</span>
+        <div class="callout-body">
+          <strong>Username = timeline owner.</strong>
+          When appending an entry you <em>must</em> supply the same username you joined
+          with. The server returns <code>403 Forbidden</code> if they don't match.
+        </div>
+      </div>
+
+      <!-- ── APPEND ENTRY ── -->
+      <h2 id="append-entry">Append an Entry</h2>
+      <p>
+        Appending writes an operation to your timeline. The dashboard then
+        automatically processes all sessions for the document, so epochs update live.
+      </p>
+
+      <ol class="steps">
+        <li>
+          <div class="step-body">
+            <h4>Expand the timeline card to reveal the append form</h4>
+            <div class="screenshot-wrap">
+              <div class="screenshot-placeholder" style="min-height:120px;">
+                <span class="ph-icon">✏️</span>
+                <span>screenshots/append-form.png</span>
+                <span style="font-size:11px;opacity:.6;">Append form — username, channel, operation JSON, Append Entry button</span>
+              </div>
+              <!-- <img src="screenshots/append-form.png" alt="Timeline append form expanded" /> -->
+            </div>
+          </div>
+        </li>
+        <li>
+          <div class="step-body">
+            <h4>Fill in the operation JSON</h4>
+            <p>Choose one of the supported operation types:</p>
+            <pre><code class="language-json">{ "type": "set_title", "title": "My Contract" }</code><span class="lang-badge">json</span></pre>
+            <pre><code class="language-json">{ "type": "increment_counter", "amount": 3 }</code><span class="lang-badge">json</span></pre>
+            <pre><code class="language-json">{ "type": "append_note", "note": "Reviewed by Alice" }</code><span class="lang-badge">json</span></pre>
+          </div>
+        </li>
+        <li>
+          <div class="step-body">
+            <h4>Click Append Entry</h4>
+            <p>
+              On success you see <code>✓ seq N</code>. The dashboard processes all
+              document sessions immediately and the epoch count on all session cards
+              increments.
+            </p>
+          </div>
+        </li>
+      </ol>
+
+      <!-- ── VIEW EPOCHS ── -->
+      <h2 id="view-epochs">View Epochs</h2>
+      <p>
+        The epoch panel shows the full history of state transitions for a session —
+        which operations were applied in which order, and what the state looked like
+        at each checkpoint.
+      </p>
+
+      <ol class="steps">
+        <li>
+          <div class="step-body">
+            <h4>Click "View Epochs" on any session card</h4>
+            <p>The Document Preview panel opens on the right side of the screen.</p>
+          </div>
+        </li>
+        <li>
+          <div class="step-body">
+            <h4>Select an epoch from the list</h4>
+            <div class="screenshot-wrap">
+              <div class="screenshot-placeholder" style="min-height:140px;">
+                <span class="ph-icon">📊</span>
+                <span>screenshots/view-epochs.png</span>
+                <span style="font-size:11px;opacity:.6;">Epoch list on the left · state diff + applied operations on the right</span>
+              </div>
+              <!-- <img src="screenshots/view-epochs.png" alt="View Epochs panel with epoch list and state diff" /> -->
+            </div>
+            <p>
+              The latest epoch is selected by default. Clicking an earlier epoch shows
+              the state at that point in time and a diff from the previous epoch.
+            </p>
+          </div>
+        </li>
+        <li>
+          <div class="step-body">
+            <h4>Switch sessions using the dropdown (if multiple sessions exist)</h4>
+            <p>
+              When a document has more than one session, a session selector appears
+              at the top of the panel. Switching shows the same document viewed through
+              a different session — the state hashes should be identical (convergence).
+            </p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="callout info">
+        <span class="callout-icon">ℹ️</span>
+        <div class="callout-body">
+          The <strong>#0 initial state</strong> entry always appears at the bottom of the
+          epoch list. It represents the document's empty starting state before any
+          operations were processed.
+        </div>
+      </div>
+
+      <!-- ── CONVERGENCE ── -->
+      <h2 id="convergence">Check Convergence</h2>
+      <p>
+        Convergence verifies that all sessions for a document have processed the same
+        entries and arrived at the same state — the core correctness guarantee of the
+        Blue model.
+      </p>
+
+      <ol class="steps">
+        <li>
+          <div class="step-body">
+            <h4>Enter a Document ID in the Convergence panel and click Check</h4>
+            <div class="screenshot-wrap">
+              <div class="screenshot-placeholder" style="min-height:120px;">
+                <span class="ph-icon">🔀</span>
+                <span>screenshots/convergence-panel.png</span>
+                <span style="font-size:11px;opacity:.6;">Convergence panel — per-session hash comparison</span>
+              </div>
+              <!-- <img src="screenshots/convergence-panel.png" alt="Convergence check panel" /> -->
+            </div>
+          </div>
+        </li>
+        <li>
+          <div class="step-body">
+            <h4>Read the result</h4>
+            <ul>
+              <li><strong>All hashes match</strong> → <span style="color:#4ade80;">✓ Converged</span> — deterministic ordering is working correctly.</li>
+              <li><strong>Hashes differ</strong> → <span style="color:#f87171;">✗ Diverged</span> — sessions are at different epochs or processed different entries (append more and re-check).</li>
+            </ul>
+          </div>
+        </li>
+      </ol>
+
+      <!-- ── LIVE DEMO ── -->
+      <h2 id="live-demo">Live Demo (<code>/demo.html</code>)</h2>
+      <p>
+        The Live Demo runs a pre-scripted multi-party scenario automatically. Three
+        collaborators (Alice, Bob, Carol) send concurrent operations and the page shows
+        both their independent timelines and the moment all sessions converge.
+      </p>
+
+      <div class="screenshot-wrap">
+        <div class="screenshot-placeholder">
+          <span class="ph-icon">🎬</span>
+          <span>screenshots/live-demo.png</span>
+          <span style="font-size:11px;opacity:.6;">Live Demo — animated timeline events + epoch panel updating in real time</span>
+        </div>
+        <!-- <img src="screenshots/live-demo.png" alt="Live Demo page showing animated multi-party convergence" /> -->
+      </div>
+      <p class="screenshot-caption">The Live Demo auto-advances through a predefined script. No interaction required — just watch the epochs and state hash update.</p>
+
+      <h3>What to watch for</h3>
+      <ul>
+        <li>Each collaborator's timeline entry appears as it is "sent".</li>
+        <li>The <strong>Document &amp; Epochs</strong> panel updates with each new epoch — latest epoch at the top.</li>
+        <li>After all operations are applied, all sessions show the <strong>same state hash</strong>.</li>
+        <li>Enable the <strong>Track latest</strong> checkbox to auto-scroll to the most recent epoch as it arrives.</li>
+      </ul>
+
+      <!-- ── STEPPER ── -->
+      <h2 id="stepper">Stepper (<code>/stepper.html</code>)</h2>
+      <p>
+        The Stepper is a guided wizard for manually exploring the Blue model one step
+        at a time. It is ideal for understanding how ordering and hashing work.
+      </p>
+
+      <div class="screenshot-wrap">
+        <div class="screenshot-placeholder">
+          <span class="ph-icon">🧭</span>
+          <span>screenshots/stepper.png</span>
+          <span style="font-size:11px;opacity:.6;">Stepper — three-step wizard: document config → entries → live execution</span>
+        </div>
+        <!-- <img src="screenshots/stepper.png" alt="Stepper wizard page" /> -->
+      </div>
+      <p class="screenshot-caption">The Stepper walks you through document configuration, entry definitions, and live processing in three discrete steps.</p>
+
+      <h3>Step 1 — Configure the Document</h3>
+      <p>
+        Choose a sample document from the dropdown (e.g. <em>Counter Race</em>,
+        <em>Concurrent Notes</em>) or enter a custom document ID. Configure channel
+        priorities to control which timeline "wins" when there is no causal dependency
+        between two simultaneous entries.
+      </p>
+
+      <h3>Step 2 — Define Entries</h3>
+      <p>
+        Add operations for each timeline participant. You can specify explicit
+        <code>observed_heads</code> dependencies to model "Alice saw Bob's last entry
+        before sending hers."
+      </p>
+
+      <h3>Step 3 — Execute &amp; Observe</h3>
+      <p>
+        Click <strong>Run</strong>. The Stepper processes sessions in real time, showing
+        the deterministic order the entries were applied and the resulting state hash.
+        Adjust channel priorities or entry order and re-run to see how the outcome
+        changes (or doesn't — that's the point).
+      </p>
+
+      <!-- ── COMMON TASKS ── -->
+      <h2 id="common-tasks">Common Tasks Quick Reference</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>I want to…</th>
+            <th>How</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Start fresh with demo data</td><td>Click <strong>Seed DB</strong> in the header.</td></tr>
+          <tr><td>Create a new document</td><td>Click <strong>New Document</strong> → enter name → Create.</td></tr>
+          <tr><td>Invite a collaborator</td><td>Click <strong>Copy Invite Link</strong> on the document card and share the URL.</td></tr>
+          <tr><td>Join a document</td><td>Open an invite link, or click <strong>Join</strong> on a document card → enter username.</td></tr>
+          <tr><td>Append an operation</td><td>Expand a timeline card → fill the operation JSON → <strong>Append Entry</strong>.</td></tr>
+          <tr><td>See epochs update live</td><td>Appending automatically processes all sessions. Open the epoch panel via <strong>View Epochs</strong>.</td></tr>
+          <tr><td>Check if sessions agree</td><td>Enter the document ID in the Convergence panel → <strong>Check</strong>.</td></tr>
+          <tr><td>Reset the database</td><td><code>npm run db:drop &amp;&amp; npm run db:create &amp;&amp; npm run db:migrate</code> from the <code>app/</code> folder.</td></tr>
+          <tr><td>Run in a different port</td><td><code>PORT=3002 npm run dev</code></td></tr>
+          <tr><td>View the animated demo</td><td>Open <code>/demo.html</code>.</td></tr>
+          <tr><td>Walk through the model manually</td><td>Open <code>/stepper.html</code>.</td></tr>
+          <tr><td>Inspect all sessions &amp; timelines via API</td><td><code>GET /diagnostics</code></td></tr>
+        </tbody>
+      </table>
+
+      <!-- ── TROUBLESHOOTING ── -->
+      <h2 id="troubleshooting">Troubleshooting</h2>
+
+      <h3>Epochs don't appear after appending</h3>
+      <p>
+        Appending an entry triggers auto-processing on the dashboard. If epochs still
+        don't appear:
+      </p>
+      <ul>
+        <li>Check the browser console for errors — the process request may have failed.</li>
+        <li>Verify the session belongs to the same document as the timeline you appended to.</li>
+        <li>Click <strong>Process</strong> manually on the session card as a fallback.</li>
+      </ul>
+
+      <h3>403 Forbidden when appending</h3>
+      <p>
+        The <code>username</code> field in the append form must exactly match the
+        timeline's owner. Re-check the value — the dashboard pre-fills it from the
+        timeline owner field, but it can be edited accidentally.
+      </p>
+
+      <h3>Session stuck in "failed" state</h3>
+      <p>
+        A session enters <code>failed</code> when an operation causes a processor error
+        (e.g. unrecognised operation type or a dependency cycle). Click
+        <strong>View Epochs</strong> on the failed session to inspect the error stored
+        in the last epoch.
+      </p>
+
+      <h3>"No entries found" / empty timeline</h3>
+      <p>
+        If you just joined a document, your timeline starts empty — append an operation
+        to create the first entry. If you seeded the DB and see no timelines, click the
+        auto-refresh toggle to force a refresh.
+      </p>
+
+      <h3>Convergence shows diverged</h3>
+      <p>
+        Sessions can show different hashes temporarily if they are at different epochs.
+        Append another entry (which processes all sessions) and check again. If hashes
+        still differ after all sessions are at the same epoch count, open an issue —
+        this indicates a bug in deterministic ordering.
+      </p>
+
+    </article>
+  </main>
+</div>
+
+</body>
+</html>

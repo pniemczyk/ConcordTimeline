@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blue Contract Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root { color-scheme: dark; }
+    body  { background: #0a0d16; }
+
+    .scrollbar-thin::-webkit-scrollbar       { width: 4px; height: 4px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: #1e2130; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #3b4a6b; border-radius: 2px; }
+
+    @keyframes fadeIn    { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes fadeOut   { from { opacity:1; } to { opacity:0; transform:translateY(8px); } }
+    @keyframes spin      { to   { transform:rotate(360deg); } }
+    @keyframes pulseDot  { 0%,100%{opacity:1;} 50%{opacity:.3;} }
+    @keyframes pulseGlow { 0%,100%{box-shadow:0 0 10px rgba(74,222,128,.15);} 50%{box-shadow:0 0 28px rgba(74,222,128,.4);} }
+
+    .toast-enter { animation: fadeIn  .25s ease forwards; }
+    .toast-exit  { animation: fadeOut .25s ease forwards; }
+    .spinner     { animation: spin    .8s linear infinite; }
+    .pulse-dot   { animation: pulseDot 1.5s ease-in-out infinite; }
+    .pulse-glow  { animation: pulseGlow 2.5s ease-in-out infinite; }
+
+    .card {
+      background: #111827;
+      border: 1px solid #1e2d48;
+      border-radius: .875rem;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg,#3b5bdb,#4c6ef5);
+      color:#fff; font-weight:600; border-radius:.5rem;
+      padding:.45rem 1.1rem; font-size:.875rem;
+      border:none; cursor:pointer;
+      display:inline-flex; align-items:center; gap:.375rem;
+      transition:opacity .15s,transform .1s;
+    }
+    .btn-primary:hover:not(:disabled) { opacity:.9; transform:translateY(-1px); }
+    .btn-primary:disabled { opacity:.4; cursor:not-allowed; }
+
+    .btn-ghost {
+      background:transparent; color:#7c8db5; font-weight:500;
+      border-radius:.5rem; padding:.35rem .85rem; font-size:.8rem;
+      border:1px solid #2a3658; cursor:pointer;
+      transition:all .15s; display:inline-flex; align-items:center; gap:.3rem;
+    }
+    .btn-ghost:hover:not(:disabled) { background:#1e2840; color:#a5b4d4; border-color:#3b4f7a; }
+    .btn-ghost:disabled { opacity:.4; cursor:not-allowed; }
+
+    .action-btn {
+      display:flex; align-items:center; gap:.6rem;
+      padding:.55rem .7rem;
+      background:#0d1626; border:1px solid #1e2d48;
+      border-radius:.6rem; cursor:pointer;
+      transition:all .15s; text-align:left; width:100%;
+    }
+    .action-btn:disabled { opacity:.4; cursor:not-allowed; }
+    .alice-btn:hover:not(:disabled) { border-color:#3b82f6; background:#0f1f38; }
+    .bob-btn:hover:not(:disabled)   { border-color:#10b981; background:#0a1e17; }
+
+    .input-field {
+      background:#0d1120; border:1px solid #1e2a45;
+      border-radius:.5rem; color:#c9d5f0;
+      padding:.45rem .75rem; font-size:.875rem;
+      width:100%; outline:none; transition:border-color .15s;
+    }
+    .input-field:focus { border-color:#3b5bdb; }
+
+    .badge {
+      display:inline-flex; align-items:center;
+      padding:.15rem .6rem; border-radius:9999px;
+      font-size:.65rem; font-weight:700; letter-spacing:.06em;
+      text-transform:uppercase; white-space:nowrap;
+    }
+    .badge-draft    { background:#1a2035; color:#94a3b8; border:1px solid #2d3748; }
+    .badge-review   { background:#2d2006; color:#fbbf24; border:1px solid #78350f; }
+    .badge-final    { background:#0c1a40; color:#60a5fa; border:1px solid #1e3a8a; }
+    .badge-executed { background:#052e16; color:#4ade80; border:1px solid #166534; }
+
+    .hash-pill {
+      font-family:'Fira Code','JetBrains Mono',monospace; font-size:.68rem;
+      background:#0d1120; border:1px solid #1e2a45;
+      color:#7dd3fc; padding:.1rem .45rem; border-radius:.3rem;
+    }
+
+    .mono { font-family:'Fira Code','JetBrains Mono','Courier New',monospace; }
+
+    .progress-track { background:#1a2035; border-radius:9999px; height:4px; }
+    .progress-bar   { background:linear-gradient(90deg,#3b5bdb,#4ade80); border-radius:9999px; height:4px; transition:width .6s ease; }
+
+    .section-label {
+      font-size:.65rem; font-weight:700; letter-spacing:.1em;
+      text-transform:uppercase; color:#4a5a8a;
+    }
+
+    .alice-accent { border-left:3px solid #3b82f6; }
+    .bob-accent   { border-left:3px solid #10b981; }
+    .tl-alice     { border-left:2px solid #3b82f6; }
+    .tl-bob       { border-left:2px solid #10b981; }
+
+    .contract-paper {
+      background:#0e1626; border:1px solid #1e2d48; border-radius:.75rem;
+      transition:box-shadow .5s;
+    }
+    .executed-glow { box-shadow:0 0 0 1px #166534, 0 0 40px rgba(74,222,128,.15); }
+
+    .conv-init      { background:#0d1120; border:1px solid #1e2a45; }
+    .conv-converged { background:#041a0f; border:1px solid #166534; }
+    .conv-diverged  { background:#1c1000; border:1px solid #78350f; }
+
+    .hero-bg {
+      background:
+        radial-gradient(ellipse at 15% 50%, rgba(59,91,219,.1) 0%, transparent 55%),
+        radial-gradient(ellipse at 85% 50%, rgba(16,185,129,.07) 0%, transparent 55%),
+        #0a0d16;
+    }
+
+    .feature-card { transition:border-color .2s,transform .2s; }
+    .feature-card:hover { border-color:#3b5bdb; transform:translateY(-2px); }
+
+    #toast-container {
+      position:fixed; bottom:1.5rem; right:1.5rem; z-index:100;
+      display:flex; flex-direction:column; gap:.5rem;
+      max-width:340px; width:calc(100% - 3rem);
+    }
+
+    /* ── Epoch list ── */
+    .epoch-item {
+      display:flex; align-items:center; gap:.5rem;
+      padding:.5rem .75rem; cursor:pointer;
+      border-bottom:1px solid #0c1525;
+      transition:background .12s; font-size:.78rem;
+    }
+    .epoch-item:hover   { background:#0d1626; }
+    .epoch-item.active  { background:#0f1f38; border-left:2px solid #3b5bdb; padding-left:calc(.75rem - 2px); }
+    .epoch-item-num   { font-family:'Fira Code','JetBrains Mono',monospace; font-size:.7rem; color:#2d4068; min-width:2rem; flex-shrink:0; }
+    .epoch-item.active .epoch-item-num { color:#60a5fa; }
+    .epoch-item-label { color:#64748b; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .epoch-item.active .epoch-item-label { color:#e2e8f0; }
+
+    /* ── Unified diff ── */
+    .yaml-diff { font-family:'Fira Code','JetBrains Mono','Courier New',monospace; font-size:.74rem; }
+    .yaml-diff__bar {
+      display:flex; align-items:center; gap:.5rem; flex-wrap:wrap;
+      padding:.45rem .7rem; background:#040b14; border-bottom:1px solid #0c1a2e;
+    }
+    .yaml-diff__stat { font-weight:700; padding:.1rem .4rem; border-radius:.25rem; }
+    .yaml-diff__stat--added   { color:#4ade80; background:rgba(74,222,128,.12); }
+    .yaml-diff__stat--removed { color:#f87171; background:rgba(248,113,113,.12); }
+    .yaml-diff__toggle {
+      background:transparent; border:1px solid #1e2d48; color:#4a5a8a;
+      border-radius:.3rem; padding:.15rem .55rem; font-size:.7rem; cursor:pointer;
+      margin-left:auto; font-family:inherit;
+    }
+    .yaml-diff__toggle:hover { background:#0d1626; color:#a5b4d4; }
+    .yaml-diff__pre  { overflow-x:auto; margin:0; padding:0; background:#040b14; }
+    .yaml-diff__hunk { }
+    .yaml-diff__hunkhead {
+      padding:.25rem .5rem .25rem 1rem; background:#06101e;
+      color:#203050; font-size:.7rem; font-family:inherit;
+      border-top:1px solid #0c1a2e; border-bottom:1px solid #0a1525;
+    }
+    .yaml-diff__line { display:flex; align-items:stretch; }
+    .yaml-diff__line--added   { background:rgba(74,222,128,.07); }
+    .yaml-diff__line--removed { background:rgba(248,113,113,.07); }
+    .yaml-diff__lineno {
+      min-width:2.4rem; padding:.1rem .35rem; text-align:right;
+      color:#162030; font-size:.68rem; border-right:1px solid #0a1525;
+      flex-shrink:0; user-select:none; line-height:1.65;
+    }
+    .yaml-diff__sign {
+      width:1.1rem; text-align:center; flex-shrink:0;
+      padding:.1rem 0; line-height:1.65; user-select:none;
+    }
+    .yaml-diff__line--added   .yaml-diff__sign { color:#4ade80; }
+    .yaml-diff__line--removed .yaml-diff__sign { color:#f87171; }
+    .yaml-diff__line--equal   .yaml-diff__sign { color:#1a2e45; }
+    .yaml-diff__text { padding:.1rem .5rem; white-space:pre; flex:1; line-height:1.65; }
+    .yaml-diff__line--added   .yaml-diff__text { color:#86efac; }
+    .yaml-diff__line--removed .yaml-diff__text { color:#fca5a5; }
+    .yaml-diff__line--equal   .yaml-diff__text { color:#374151; }
+    .yaml-diff__no-change { padding:1.5rem; text-align:center; color:#334155; font-size:.8rem; }
+  </style>
+</head>
+<body class="text-slate-200 min-h-screen">
+
+<!-- ═══════════════════════════════ HEADER ═══════════════════════════════ -->
+<header class="sticky top-0 z-40 border-b border-slate-800/60" style="background:rgba(10,13,22,.95);backdrop-filter:blur(8px);">
+  <div class="max-w-screen-xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background:linear-gradient(135deg,#1e3a8a,#0d9488);">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="16" y1="13" x2="8" y2="13"/>
+          <line x1="16" y1="17" x2="8" y2="17"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-sm font-bold text-white tracking-tight">Blue Contract Studio</h1>
+        <p class="text-xs text-slate-500">Multi-party · Deterministic · Cryptographic</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <a href="/" class="btn-ghost">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="pointer-events:none"><polyline points="15 18 9 12 15 6"/></svg>
+        Dashboard
+      </a>
+      <button id="btn-reset" class="btn-ghost hidden">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="pointer-events:none"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        New Demo
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════ SETUP SCREEN ═══════════════════════════════ -->
+<section id="setup-screen" class="hero-bg min-h-[calc(100vh-56px)] flex items-center">
+  <div class="max-w-4xl mx-auto px-4 py-16 text-center">
+
+    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold mb-6" style="background:#0c1a40;border:1px solid #1e3a8a;color:#60a5fa;">
+      <span class="w-1.5 h-1.5 rounded-full bg-blue-400 pulse-dot"></span>
+      Interactive live demo — requires a running Blue server
+    </div>
+
+    <h2 class="text-4xl sm:text-5xl font-bold text-white mb-4 leading-tight tracking-tight">
+      Multi-Party Contract<br/>
+      <span style="background:linear-gradient(90deg,#3b82f6,#10b981);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+        Execution on Blue
+      </span>
+    </h2>
+    <p class="text-slate-400 text-lg max-w-2xl mx-auto mb-10 leading-relaxed">
+      Two parties negotiate and ratify a software services agreement. Every edit is recorded on independent, hash-linked timelines. A deterministic processor guarantees cryptographic convergence — always, provably.
+    </p>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10 text-left">
+      <div class="card feature-card p-4">
+        <div class="text-2xl mb-2">🔗</div>
+        <h3 class="text-sm font-bold text-white mb-1">Independent Timelines</h3>
+        <p class="text-xs text-slate-500 leading-relaxed">Alice and Bob append to their own append-only logs simultaneously — no locks, no coordination, no merge conflicts.</p>
+      </div>
+      <div class="card feature-card p-4">
+        <div class="text-2xl mb-2">⚡</div>
+        <h3 class="text-sm font-bold text-white mb-1">Deterministic Order</h3>
+        <p class="text-xs text-slate-500 leading-relaxed">A fixed rule — <code class="mono text-blue-400/80">channel_priority → seq</code> — canonically orders every entry. Every processor everywhere reaches the same sequence.</p>
+      </div>
+      <div class="card feature-card p-4">
+        <div class="text-2xl mb-2">🔐</div>
+        <h3 class="text-sm font-bold text-white mb-1">Cryptographic Proof</h3>
+        <p class="text-xs text-slate-500 leading-relaxed">After processing, Alice's and Bob's <code class="mono text-emerald-400/80">state_hash</code> are identical — computed independently, guaranteed to match. Tamper-evident by design.</p>
+      </div>
+    </div>
+
+    <div class="card p-5 mb-8 text-left max-w-lg mx-auto">
+      <p class="section-label mb-3">Scenario</p>
+      <div class="flex items-start gap-3 mb-4">
+        <span class="text-xl">📝</span>
+        <div>
+          <p class="text-sm font-semibold text-white">Acme Software Services Agreement</p>
+          <p class="text-xs text-slate-500 mt-0.5">Alice (Client) and Bob (Vendor) negotiate a $120k web platform project</p>
+        </div>
+      </div>
+      <div class="flex gap-5">
+        <div class="flex items-center gap-2">
+          <div class="w-2.5 h-2.5 rounded-full bg-blue-400"></div>
+          <span class="text-xs text-slate-400">Alice — Client (channel priority 10)</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="w-2.5 h-2.5 rounded-full bg-emerald-400"></div>
+          <span class="text-xs text-slate-400">Bob — Vendor (channel priority 20)</span>
+        </div>
+      </div>
+    </div>
+
+    <button id="btn-start-demo" class="btn-primary text-base px-8 py-3">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="pointer-events:none"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      <span id="start-label">Initialize Demo</span>
+    </button>
+    <p class="text-xs text-slate-600 mt-3">Creates a fresh document, joins Alice and Bob, ready to negotiate</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ WORKSPACE ═══════════════════════════════ -->
+<section id="workspace" class="hidden max-w-screen-xl mx-auto px-4 py-5 space-y-4">
+
+  <!-- Convergence Status Bar -->
+  <div id="conv-bar" class="conv-init rounded-xl p-3 px-4 flex items-center justify-between gap-4 flex-wrap transition-all duration-500">
+    <div class="flex items-center gap-3">
+      <div id="conv-icon" class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm" style="background:#1a2035;color:#4a5a8a;">—</div>
+      <div>
+        <p id="conv-text" class="text-sm font-semibold text-slate-500">Waiting for first entry…</p>
+        <p class="text-xs text-slate-700">Both sessions share the same deterministic processor</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-3 flex-wrap">
+      <div class="flex items-center gap-1.5">
+        <div class="w-2 h-2 rounded-full bg-blue-400"></div>
+        <span class="text-xs text-slate-500">Alice</span>
+        <code id="conv-alice-hash" class="hash-pill">—</code>
+        <span class="text-xs text-slate-700">ep <span id="conv-alice-ep">0</span></span>
+      </div>
+      <span id="conv-eq" class="font-mono text-lg font-bold" style="color:#4a5a8a;">?</span>
+      <div class="flex items-center gap-1.5">
+        <div class="w-2 h-2 rounded-full bg-emerald-400"></div>
+        <span class="text-xs text-slate-500">Bob</span>
+        <code id="conv-bob-hash" class="hash-pill">—</code>
+        <span class="text-xs text-slate-700">ep <span id="conv-bob-ep">0</span></span>
+      </div>
+      <button id="btn-process" class="btn-ghost py-1 text-xs">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="pointer-events:none"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        Process
+      </button>
+    </div>
+  </div>
+
+  <!-- 3-Column Layout -->
+  <div style="display:grid;grid-template-columns:256px 1fr 256px;gap:1rem;min-height:540px;">
+
+    <!-- ── ALICE ── -->
+    <div class="card p-0 flex flex-col overflow-hidden alice-accent">
+      <div class="px-4 py-3 border-b border-slate-800/60" style="background:#0a1220;">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-lg flex items-center justify-center text-sm font-bold" style="background:#1e3a8a;">A</div>
+          <div>
+            <p class="text-sm font-bold text-white">Alice</p>
+            <p class="text-xs text-slate-500">Client · priority 10</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 mt-2">
+          <span class="text-xs text-slate-700 mono">TL</span>
+          <code id="alice-tl-id" class="hash-pill" style="color:#93c5fd;">—</code>
+        </div>
+      </div>
+      <div class="px-3 py-3 border-b border-slate-800/50 space-y-1.5" id="alice-actions">
+        <p class="section-label mb-1">Actions</p>
+      </div>
+      <div class="flex-1 flex flex-col overflow-hidden">
+        <p class="section-label px-3 pt-3 pb-1">Timeline <span class="normal-case font-normal text-slate-700">(newest first)</span></p>
+        <div id="alice-feed" class="flex-1 overflow-y-auto scrollbar-thin px-3 pb-3 space-y-1">
+          <p class="text-xs text-slate-700 italic">No entries yet</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CONTRACT CENTER ── -->
+    <div class="flex flex-col gap-3">
+
+      <!-- Live contract document -->
+      <div id="contract-panel" class="contract-paper flex flex-col" style="flex:1;overflow:hidden;">
+        <div class="px-5 pt-5 pb-4 border-b border-slate-800/40">
+          <div class="flex items-start justify-between gap-3 mb-3">
+            <div class="flex-1 min-w-0">
+              <p class="section-label mb-1">Live Contract State</p>
+              <h2 id="contract-title" class="text-base font-bold text-white leading-snug">—</h2>
+            </div>
+            <span id="phase-badge" class="badge badge-draft shrink-0 mt-0.5">DRAFT</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="terms-count" class="text-xs text-slate-400 shrink-0">0 / 8 ratified</span>
+            <div class="flex-1 progress-track"><div id="terms-bar" class="progress-bar" style="width:0%"></div></div>
+          </div>
+        </div>
+        <div class="px-5 py-2.5 border-b border-slate-800/30 flex items-center gap-4 flex-wrap">
+          <div class="flex items-center gap-2">
+            <span class="section-label">State Hash</span>
+            <code id="state-hash" class="hash-pill">—</code>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="section-label">Epoch</span>
+            <span id="epoch-num" class="text-xs text-slate-500">0</span>
+          </div>
+          <div id="executed-stamp" class="hidden text-xs font-bold text-green-400 tracking-widest border border-green-800 rounded px-2 py-0.5 ml-auto">✓ EXECUTED</div>
+        </div>
+        <div class="flex-1 overflow-y-auto scrollbar-thin px-5 py-4">
+          <p class="section-label mb-3">Active Clauses</p>
+          <div id="contract-clauses">
+            <p class="text-sm text-slate-600 italic">Clauses appear as parties propose them…</p>
+          </div>
+        </div>
+        <div class="px-5 py-3 border-t border-slate-800/30 flex items-center gap-3" style="background:#080d1a;">
+          <span class="section-label">Document</span>
+          <code id="doc-id-display" class="hash-pill text-xs">—</code>
+        </div>
+      </div>
+
+      <!-- Interleaved record -->
+      <div class="card p-4">
+        <div class="flex items-center justify-between mb-2.5">
+          <p class="section-label">Contract Record <span class="normal-case font-normal text-slate-700">(deterministic order)</span></p>
+          <div class="flex items-center gap-3 text-xs text-slate-700">
+            <span class="flex items-center gap-1"><span style="width:6px;height:6px;border-radius:9999px;background:#3b82f6;display:inline-block;"></span> Alice</span>
+            <span class="flex items-center gap-1"><span style="width:6px;height:6px;border-radius:9999px;background:#10b981;display:inline-block;"></span> Bob</span>
+          </div>
+        </div>
+        <div id="contract-record" class="space-y-0.5 max-h-40 overflow-y-auto scrollbar-thin">
+          <p class="text-xs text-slate-700 italic">Entries appear here after actions…</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── BOB ── -->
+    <div class="card p-0 flex flex-col overflow-hidden bob-accent">
+      <div class="px-4 py-3 border-b border-slate-800/60" style="background:#080f12;">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-lg flex items-center justify-center text-sm font-bold" style="background:#064e3b;">B</div>
+          <div>
+            <p class="text-sm font-bold text-white">Bob</p>
+            <p class="text-xs text-slate-500">Vendor · priority 20</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 mt-2">
+          <span class="text-xs text-slate-700 mono">TL</span>
+          <code id="bob-tl-id" class="hash-pill" style="color:#6ee7b7;">—</code>
+        </div>
+      </div>
+      <div class="px-3 py-3 border-b border-slate-800/50 space-y-1.5" id="bob-actions">
+        <p class="section-label mb-1">Actions</p>
+      </div>
+      <div class="flex-1 flex flex-col overflow-hidden">
+        <p class="section-label px-3 pt-3 pb-1">Timeline <span class="normal-case font-normal text-slate-700">(newest first)</span></p>
+        <div id="bob-feed" class="flex-1 overflow-y-auto scrollbar-thin px-3 pb-3 space-y-1">
+          <p class="text-xs text-slate-700 italic">No entries yet</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── EPOCHS PANEL ── -->
+  <div id="epochs-panel" class="card p-0 overflow-hidden" style="display:none;">
+    <div class="px-5 py-3.5 border-b border-slate-800/60 flex items-center justify-between gap-4 flex-wrap">
+      <div>
+        <p class="section-label">Document &amp; Epochs</p>
+        <p class="text-xs text-slate-600 mt-0.5">Click any epoch to inspect the document at that point and see what changed <span style="color:#4ade80;">&#x25FC; green</span> / <span style="color:#f87171;">red</span>.</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <label class="flex items-center gap-1.5 cursor-pointer select-none">
+          <input type="checkbox" id="track-latest-cb" checked style="width:.85rem;height:.85rem;accent-color:#3b5bdb;cursor:pointer;" />
+          <span class="text-xs" style="color:#4a5a8a;">Track latest</span>
+        </label>
+        <code id="epochs-count-badge" class="text-xs text-slate-700 mono">0 epochs</code>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:180px 1fr;">
+      <!-- Left: epoch list -->
+      <div id="epoch-list-col" class="overflow-y-auto scrollbar-thin" style="border-right:1px solid #0c1525;max-height:600px;">
+        <p class="text-xs text-slate-800 italic p-3">No epochs yet…</p>
+      </div>
+      <!-- Right: epoch detail -->
+      <div id="epoch-detail-col" class="overflow-y-auto scrollbar-thin" style="max-height:600px;">
+        <div class="flex items-center justify-center h-32 text-xs p-6 text-center" style="color:#1a2e45;">
+          ← Select an epoch to inspect its changes
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- How Blue Works -->
+  <div class="card p-5">
+    <p class="section-label mb-4">How Blue Works — What This Demo Shows</p>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+      <div>
+        <div class="flex items-center gap-2 mb-2">
+          <div class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold shrink-0" style="background:#1e3a8a;color:#60a5fa;">1</div>
+          <h3 class="text-sm font-semibold text-white">Independent Timelines</h3>
+        </div>
+        <p class="text-xs text-slate-500 leading-relaxed">Alice and Bob each write to their own append-only hash-linked log. No shared lock, no central coordinator. Both can write simultaneously. Each entry's <code class="mono text-blue-400/80">prev_hash</code> links it to its predecessor, forming a tamper-evident chain.</p>
+      </div>
+      <div>
+        <div class="flex items-center gap-2 mb-2">
+          <div class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold shrink-0" style="background:#064e3b;color:#34d399;">2</div>
+          <h3 class="text-sm font-semibold text-white">Deterministic Ordering</h3>
+        </div>
+        <p class="text-xs text-slate-500 leading-relaxed">The session processor sorts all pending entries by <code class="mono text-emerald-400/80">channel_priority</code> then <code class="mono text-emerald-400/80">seq</code>. This rule is invariant — Alice (priority 10) always precedes Bob (priority 20) when their entries are in the same epoch. Every processor produces the identical sequence.</p>
+      </div>
+      <div>
+        <div class="flex items-center gap-2 mb-2">
+          <div class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold shrink-0" style="background:#3b0764;color:#c084fc;">3</div>
+          <h3 class="text-sm font-semibold text-white">Cryptographic Convergence</h3>
+        </div>
+        <p class="text-xs text-slate-500 leading-relaxed">After processing, the <code class="mono text-purple-400/80">state_hash</code> is computed deterministically from the ordered operations. Alice's session and Bob's session — running independently — always produce the exact same hash. Convergence is <em class="text-slate-400">mathematically guaranteed</em>, not merely expected.</p>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ═══════════════════════════════ TOAST ═══════════════════════════════ -->
+<div id="toast-container"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  Config
+// ═══════════════════════════════════════════════════════════
+
+const TOTAL_TERMS = 8
+
+const ALICE_ACTIONS = [
+  { id:'alice-scope',    label:'Propose Scope',          hint:'Add §1 Scope clause',           icon:'📋', op:{ type:'add_note',  text:'§1 Scope: Full-stack web platform development — design, build, and deploy' } },
+  { id:'alice-budget',   label:'Propose Budget',          hint:'Add §2 Budget clause',           icon:'💰', op:{ type:'add_note',  text:'§2 Budget: $120,000 fixed-price engagement' } },
+  { id:'alice-timeline', label:'Propose Timeline',         hint:'Add §3 Timeline clause',         icon:'📅', op:{ type:'add_note',  text:'§3 Timeline: Six-month delivery from contract execution date' } },
+  { id:'alice-accept',   label:'Add Acceptance Criteria',  hint:'Add §4 Acceptance clause',       icon:'✔️', op:{ type:'add_note',  text:'§4 Acceptance: UAT sign-off required before release of final payment' } },
+  { id:'alice-ratify',   label:'Ratify Term',               hint:'Increment ratified count (+1)',  icon:'✅', op:{ type:'increment', amount:1 } },
+  { id:'alice-phase',    label:'Advance to Final Review',   hint:'Update contract phase title',    icon:'🔖', op:{ type:'set_title', title:'Software Services Agreement — Final Review' } },
+]
+
+const BOB_ACTIONS = [
+  { id:'bob-payment',    label:'Propose Payment Terms',   hint:'Add §5 Payment clause',          icon:'💳', op:{ type:'add_note',  text:'§5 Payment: 30% upfront, 40% at milestone, 30% on final delivery' } },
+  { id:'bob-ip',         label:'Add IP Clause',            hint:'Add §6 IP Transfer clause',      icon:'🔒', op:{ type:'add_note',  text:'§6 IP Transfer: All deliverables transfer to Client on receipt of final payment' } },
+  { id:'bob-warranty',   label:'Add Warranty',              hint:'Add §7 Warranty clause',         icon:'🛡️', op:{ type:'add_note',  text:'§7 Warranty: Vendor provides 90-day defect correction at no additional charge' } },
+  { id:'bob-change',     label:'Add Change Control',        hint:'Add §8 Change Control clause',   icon:'🔄', op:{ type:'add_note',  text:'§8 Change Control: All scope changes require written approval and cost assessment' } },
+  { id:'bob-ratify',     label:'Ratify Term',                hint:'Increment ratified count (+1)',  icon:'✅', op:{ type:'increment', amount:1 } },
+  { id:'bob-execute',    label:'Execute Contract',           hint:'Set contract status to executed',icon:'🏁', op:{ type:'set_title', title:'Software Services Agreement — EXECUTED ✓' } },
+]
+
+// ═══════════════════════════════════════════════════════════
+//  State
+// ═══════════════════════════════════════════════════════════
+
+const demo = {
+  docId: null,
+  alice: { timelineId:null, channelId:null, sessionId:null },
+  bob:   { timelineId:null, channelId:null, sessionId:null },
+  busy:  false,
+  epochs:           [],
+  entryMap:         {},    // entry_hash → { channel_id, operation_request, seq }
+  initialState:     null,
+  selectedEpochKey: null,  // '__init__' | String(epochNumber) | null
+  diffShowFull:     false,
+  docStateMode:     'yaml',
+}
+
+// ═══════════════════════════════════════════════════════════
+//  API
+// ═══════════════════════════════════════════════════════════
+
+async function api(method, path, body) {
+  const opts = { method, headers:{ 'Content-Type':'application/json' } }
+  if (body !== undefined) opts.body = JSON.stringify(body)
+  const res  = await fetch(path, opts)
+  const data = await res.json()
+  if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { status:res.status })
+  return data
+}
+const apiGet  = p     => api('GET',  p)
+const apiPost = (p,b) => api('POST', p, b)
+
+// ═══════════════════════════════════════════════════════════
+//  Toast
+// ═══════════════════════════════════════════════════════════
+
+function toast(msg, type='info') {
+  const c = { success:'#052e16,#4ade80,#166534', error:'#2d0a0a,#f87171,#7f1d1d', info:'#0c1a40,#60a5fa,#1e3a8a', warn:'#2d2006,#fbbf24,#78350f' }
+  const [bg,fg,br] = (c[type]||c.info).split(',')
+  const el = document.createElement('div')
+  el.className = 'toast-enter rounded-lg px-3.5 py-2.5 text-sm font-medium'
+  el.style.cssText = `background:${bg};color:${fg};border:1px solid ${br};`
+  el.textContent = msg
+  document.getElementById('toast-container').prepend(el)
+  setTimeout(() => { el.classList.replace('toast-enter','toast-exit'); setTimeout(()=>el.remove(),300) }, 3500)
+}
+
+// ═══════════════════════════════════════════════════════════
+//  Helpers
+// ═══════════════════════════════════════════════════════════
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+}
+
+function short(h) { return h ? h.slice(0,10)+'…' : '—' }
+
+function describeOp(op) {
+  if (!op) return { icon:'❓', label:'Unknown', text:null }
+  switch (op.type) {
+    case 'increment': return { icon:'✅', label:`Ratified (+${op.amount})`,  text:null }
+    case 'add_note':  return { icon:'📄', label:'Proposed Clause',           text:op.text }
+    case 'set_title': return { icon:'🔖', label:'Advanced Phase',            text:op.title }
+    case 'noop':      return { icon:'⬜', label:'No-op',                     text:null }
+    default:          return { icon:'❓', label:op.type,                     text:JSON.stringify(op) }
+  }
+}
+
+function getPhase(title) {
+  if (!title) return { label:'DRAFT', cls:'badge-draft' }
+  if (title.includes('EXECUTED'))    return { label:'EXECUTED',     cls:'badge-executed' }
+  if (title.includes('Final Review')) return { label:'FINAL REVIEW', cls:'badge-final'   }
+  if (title.includes('Negotiation')) return { label:'NEGOTIATION',   cls:'badge-review'  }
+  if (title.includes('Under Review')) return { label:'UNDER REVIEW', cls:'badge-review'  }
+  return { label:'DRAFT', cls:'badge-draft' }
+}
+
+function setBusy(on) {
+  demo.busy = on
+  document.querySelectorAll('.action-btn, #btn-process').forEach(b => { b.disabled = on })
+}
+
+// ═══════════════════════════════════════════════════════════
+//  Setup
+// ═══════════════════════════════════════════════════════════
+
+async function initDemo() {
+  const btn   = document.getElementById('btn-start-demo')
+  const label = document.getElementById('start-label')
+  btn.disabled = true
+
+  const setLabel = t => { label.textContent = t }
+
+  try {
+    setLabel('Creating document…')
+    const doc = await apiPost('/documents', {
+      name:          'Acme Software Services Agreement',
+      initial_title: 'Software Services Agreement — DRAFT',
+    })
+    demo.docId        = doc.id
+    demo.initialState = { counter: 0, notes: [], title: 'Software Services Agreement — DRAFT' }
+
+    setLabel('Alice joining…')
+    const alice = await apiPost(`/documents/${doc.id}/join`, { username:'alice' })
+    demo.alice.timelineId = alice.timeline_id
+    demo.alice.channelId  = alice.channel_id
+    demo.alice.sessionId  = alice.session_id
+
+    setLabel('Bob joining…')
+    const bob = await apiPost(`/documents/${doc.id}/join`, { username:'bob' })
+    demo.bob.timelineId = bob.timeline_id
+    demo.bob.channelId  = bob.channel_id
+    demo.bob.sessionId  = bob.session_id
+
+    showWorkspace()
+    await refreshDisplay()
+    toast('Demo ready — Alice and Bob can now negotiate.', 'success')
+
+  } catch (err) {
+    toast(`Setup failed: ${err.message}`, 'error')
+    btn.disabled = false
+    setLabel('Initialize Demo')
+  }
+}
+
+function showWorkspace() {
+  document.getElementById('setup-screen').classList.add('hidden')
+  document.getElementById('workspace').classList.remove('hidden')
+  document.getElementById('btn-reset').classList.remove('hidden')
+
+  document.getElementById('alice-tl-id').textContent  = demo.alice.timelineId?.slice(0,8)+'…'
+  document.getElementById('bob-tl-id').textContent    = demo.bob.timelineId?.slice(0,8)+'…'
+  document.getElementById('doc-id-display').textContent = demo.docId?.slice(0,8)+'…'
+
+  renderActionButtons('alice-actions', ALICE_ACTIONS, 'alice')
+  renderActionButtons('bob-actions',   BOB_ACTIONS,   'bob')
+}
+
+function renderActionButtons(containerId, actions, party) {
+  const cls = party === 'alice' ? 'alice-btn' : 'bob-btn'
+  document.getElementById(containerId).innerHTML =
+    `<p class="section-label mb-1.5">Actions</p>` +
+    actions.map(a => `
+      <button class="action-btn ${cls}" data-party="${party}" data-action-id="${a.id}" title="${escHtml(a.hint)}">
+        <span style="font-size:1rem;line-height:1;pointer-events:none;">${a.icon}</span>
+        <div style="pointer-events:none;">
+          <div style="font-size:.78rem;font-weight:600;color:#c9d5f0;">${escHtml(a.label)}</div>
+          <div style="font-size:.68rem;color:#4a5a8a;margin-top:1px;">${escHtml(a.hint)}</div>
+        </div>
+      </button>
+    `).join('')
+}
+
+// ═══════════════════════════════════════════════════════════
+//  Actions
+// ═══════════════════════════════════════════════════════════
+
+async function doAction(party, actionId) {
+  if (demo.busy) return
+  const actions = party === 'alice' ? ALICE_ACTIONS : BOB_ACTIONS
+  const action  = actions.find(a => a.id === actionId)
+  if (!action) return
+
+  const partyData = demo[party]
+  setBusy(true)
+  try {
+    await apiPost(`/timelines/${partyData.timelineId}/entries`, {
+      username:          party,
+      channel_id:        partyData.channelId,
+      operation_request: action.op,
+      dependencies:      { observed_heads:{} },
+    })
+    await Promise.all([
+      apiPost(`/sessions/${demo.alice.sessionId}/process`, {}),
+      apiPost(`/sessions/${demo.bob.sessionId}/process`,   {}),
+    ])
+    await refreshDisplay()
+    toast(`${party === 'alice' ? 'Alice' : 'Bob'}: ${action.label}`, 'success')
+  } catch (err) {
+    toast(`Action failed: ${err.message}`, 'error')
+  } finally {
+    setBusy(false)
+  }
+}
+
+async function processSessions() {
+  if (demo.busy || !demo.alice.sessionId) return
+  setBusy(true)
+  try {
+    await Promise.all([
+      apiPost(`/sessions/${demo.alice.sessionId}/process`, {}),
+      apiPost(`/sessions/${demo.bob.sessionId}/process`,   {}),
+    ])
+    await refreshDisplay()
+    toast('Sessions processed', 'info')
+  } catch (err) {
+    toast(`Process failed: ${err.message}`, 'error')
+  } finally {
+    setBusy(false)
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  Refresh
+// ═══════════════════════════════════════════════════════════
+
+async function refreshDisplay() {
+  if (!demo.alice.sessionId) return
+  try {
+    const [aS, bS, aTl, bTl, epochsRaw] = await Promise.all([
+      apiGet(`/sessions/${demo.alice.sessionId}`),
+      apiGet(`/sessions/${demo.bob.sessionId}`),
+      apiGet(`/timelines/${demo.alice.timelineId}`),
+      apiGet(`/timelines/${demo.bob.timelineId}`),
+      apiGet(`/sessions/${demo.alice.sessionId}/epochs`),
+    ])
+    renderContractState(aS.state_snapshot, aS)
+    renderConvergence(aS, bS)
+    renderFeed('alice', aTl.entries || [])
+    renderFeed('bob',   bTl.entries || [])
+    renderContractRecord(aTl.entries || [], bTl.entries || [])
+
+    // Build entry map: hash → { channel_id, operation_request, seq }
+    const em = {}
+    for (const e of [...(aTl.entries || []), ...(bTl.entries || [])]) {
+      em[e.entry_hash] = { channel_id: e.channel_id, operation_request: e.operation_request, seq: e.seq }
+    }
+    demo.entryMap = em
+    demo.epochs = Array.isArray(epochsRaw) ? [...epochsRaw].reverse() : [] // ascending
+
+    const trackLatest = document.getElementById('track-latest-cb')?.checked ?? true
+    if (demo.epochs.length > 0 && (demo.selectedEpochKey === null || trackLatest)) {
+      demo.selectedEpochKey = String(demo.epochs[demo.epochs.length - 1].epoch)
+    }
+
+    const panel = document.getElementById('epochs-panel')
+    if (panel) panel.style.display = ''
+    renderEpochList()
+    if (demo.selectedEpochKey !== null) renderEpochDetail()
+  } catch (err) {
+    toast(`Refresh error: ${err.message}`, 'error')
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  Render: Contract State
+// ═══════════════════════════════════════════════════════════
+
+function renderContractState(state, session) {
+  if (!state) return
+  const { title, counter, notes } = state
+
+  document.getElementById('contract-title').textContent = title || '—'
+  document.getElementById('epoch-num').textContent      = session?.current_epoch ?? 0
+  document.getElementById('state-hash').textContent     = short(session?.state_hash)
+
+  const phase = getPhase(title)
+  const badge = document.getElementById('phase-badge')
+  badge.textContent = phase.label
+  badge.className   = `badge ${phase.cls} shrink-0 mt-0.5`
+
+  const n   = Math.max(0, counter || 0)
+  const pct = Math.min(100, Math.round(n / TOTAL_TERMS * 100))
+  document.getElementById('terms-count').textContent  = `${n} / ${TOTAL_TERMS} ratified`
+  document.getElementById('terms-bar').style.width    = `${pct}%`
+
+  const clauseEl = document.getElementById('contract-clauses')
+  if (!notes || notes.length === 0) {
+    clauseEl.innerHTML = `<p class="text-sm text-slate-600 italic">No clauses proposed yet.</p>`
+  } else {
+    clauseEl.innerHTML = notes.map((note, i) => `
+      <div class="flex gap-3 py-2.5 border-b border-slate-800/40 last:border-0 items-start">
+        <span class="text-xs mono text-slate-600 shrink-0 mt-0.5">${String(i+1).padStart(2,'0')}</span>
+        <p class="text-sm text-slate-300 leading-relaxed">${escHtml(note)}</p>
+      </div>
+    `).join('')
+  }
+
+  const executed = !!(title && title.includes('EXECUTED'))
+  document.getElementById('contract-panel').classList.toggle('executed-glow', executed)
+  document.getElementById('executed-stamp').classList.toggle('hidden', !executed)
+}
+
+// ═══════════════════════════════════════════════════════════
+//  Render: Convergence Bar
+// ═══════════════════════════════════════════════════════════
+
+function renderConvergence(aS, bS) {
+  const aHash  = aS?.state_hash
+  const bHash  = bS?.state_hash
+  const aEp    = aS?.current_epoch ?? 0
+  const bEp    = bS?.current_epoch ?? 0
+
+  document.getElementById('conv-alice-hash').textContent = short(aHash)
+  document.getElementById('conv-bob-hash').textContent   = short(bHash)
+  document.getElementById('conv-alice-ep').textContent   = aEp
+  document.getElementById('conv-bob-ep').textContent     = bEp
+
+  const bar  = document.getElementById('conv-bar')
+  const icon = document.getElementById('conv-icon')
+  const text = document.getElementById('conv-text')
+  const eq   = document.getElementById('conv-eq')
+
+  const hasWork = aEp > 0 || bEp > 0
+  if (!hasWork) {
+    bar.className = 'conv-init rounded-xl p-3 px-4 flex items-center justify-between gap-4 flex-wrap transition-all duration-500'
+    icon.textContent = '—'; icon.style.cssText = 'background:#1a2035;color:#4a5a8a;'
+    text.textContent = 'Waiting for first entry…'; text.className = 'text-sm font-semibold text-slate-500'
+    eq.textContent = '?'; eq.style.color = '#4a5a8a'
+    return
+  }
+
+  const converged = aHash && bHash && aHash === bHash
+  if (converged) {
+    bar.className = 'conv-converged rounded-xl p-3 px-4 flex items-center justify-between gap-4 flex-wrap transition-all duration-500'
+    icon.textContent = '✓'; icon.style.cssText = 'background:#052e16;color:#4ade80;'
+    text.textContent = 'Converged — both sessions share identical state'; text.className = 'text-sm font-semibold text-green-400'
+    eq.textContent = '='; eq.style.color = '#4ade80'
+  } else {
+    bar.className = 'conv-diverged rounded-xl p-3 px-4 flex items-center justify-between gap-4 flex-wrap transition-all duration-500'
+    icon.textContent = '⟳'; icon.style.cssText = 'background:#2d2006;color:#fbbf24;'
+    text.textContent = 'Sessions not yet in sync — process to converge'; text.className = 'text-sm font-semibold text-yellow-400'
+    eq.textContent = '≠'; eq.style.color = '#f87171'
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  Render: Timeline Feed
+// ═══════════════════════════════════════════════════════════
+
+function renderFeed(party, entries) {
+  const el  = document.getElementById(`${party}-feed`)
+  const cls = party === 'alice' ? 'tl-alice' : 'tl-bob'
+  if (!entries || entries.length === 0) {
+    el.innerHTML = `<p class="text-xs text-slate-700 italic">No entries yet</p>`
+    return
+  }
+  el.innerHTML = [...entries].reverse().map(e => {
+    const { icon, label, text } = describeOp(e.operation_request)
+    return `
+      <div class="pl-2 py-1.5 ${cls} rounded-r">
+        <div class="flex items-center gap-1.5">
+          <span class="text-xs">${icon}</span>
+          <span style="font-size:.75rem;font-weight:600;color:#cbd5e1;">${escHtml(label)}</span>
+        </div>
+        ${text ? `<p style="font-size:.7rem;color:#64748b;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(text)}</p>` : ''}
+        <p style="font-size:.68rem;color:#334155;font-family:monospace;margin-top:1px;">${e.entry_hash?.slice(0,8)}… #${e.seq}</p>
+      </div>
+    `
+  }).join('')
+}
+
+// ═══════════════════════════════════════════════════════════
+//  Render: Interleaved Contract Record
+// ═══════════════════════════════════════════════════════════
+
+function renderContractRecord(aliceEntries, bobEntries) {
+  const el = document.getElementById('contract-record')
+  const combined = [
+    ...aliceEntries.map(e => ({ ...e, party:'alice' })),
+    ...bobEntries.map(e   => ({ ...e, party:'bob'   })),
+  ]
+  if (combined.length === 0) {
+    el.innerHTML = `<p class="text-xs text-slate-700 italic">Entries appear here after actions…</p>`
+    return
+  }
+  // Sort by timestamp, alice-first for ties (mirrors deterministic channel_priority ordering)
+  combined.sort((a, b) => {
+    const ta = new Date(a.appended_at).getTime()
+    const tb = new Date(b.appended_at).getTime()
+    if (ta !== tb) return ta - tb
+    return a.party === 'alice' ? -1 : 1
+  })
+  el.innerHTML = combined.map((e, i) => {
+    const { icon, label, text } = describeOp(e.operation_request)
+    const isAlice = e.party === 'alice'
+    const dot     = isAlice ? '#3b82f6' : '#10b981'
+    const name    = isAlice ? 'Alice' : 'Bob'
+    return `
+      <div class="flex gap-2 items-start py-1 border-b border-slate-800/30 last:border-0">
+        <span style="font-size:.65rem;font-family:monospace;color:#374151;flex-shrink:0;margin-top:3px;">${String(i+1).padStart(2,'0')}</span>
+        <span style="width:6px;height:6px;border-radius:9999px;background:${dot};flex-shrink:0;margin-top:4px;"></span>
+        <div style="min-width:0;flex:1;">
+          <div style="display:flex;align-items:center;gap:4px;">
+            <span style="font-size:.75rem;">${icon}</span>
+            <span style="font-size:.72rem;font-weight:500;color:#94a3b8;">${name}:</span>
+            <span style="font-size:.72rem;color:#e2e8f0;">${escHtml(label)}</span>
+          </div>
+          ${text ? `<p style="font-size:.68rem;color:#475569;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(text)}</p>` : ''}
+        </div>
+      </div>
+    `
+  }).join('')
+}
+
+// ═══════════════════════════════════════════════════════════
+//  Diff engine
+// ═══════════════════════════════════════════════════════════
+
+function stateToLines(state) {
+  if (!state) return ['(empty state)']
+  const notes = state.notes ?? []
+  const lines = [
+    `title: ${state.title ?? ''}`,
+    `counter: ${state.counter ?? 0}`,
+  ]
+  if (notes.length === 0) {
+    lines.push('notes: []')
+  } else {
+    lines.push('notes:')
+    notes.forEach(n => lines.push(`  - ${n}`))
+  }
+  return lines
+}
+
+function stateToYaml(docName, state) {
+  if (!state) return '(no state)'
+  const notes = state.notes ?? []
+  const lines = [
+    `name: ${docName || 'Document'}`,
+    `title: ${state.title ?? ''}`,
+    `counter: ${state.counter ?? 0}`,
+  ]
+  if (notes.length === 0) {
+    lines.push('notes: []')
+  } else {
+    lines.push('notes:')
+    notes.forEach(n => lines.push(`  - ${n}`))
+  }
+  return lines.join('\n')
+}
+
+function entryToYaml(hash, entry) {
+  if (!entry) return `hash: ${hash || '—'}\n(entry not in loaded timelines)`
+  const op = entry.operation_request || {}
+  const lines = [
+    `type: Conversation/Timeline Entry`,
+    `channel: ${entry.channel_id || '—'}`,
+    `seq: ${entry.seq ?? '—'}`,
+    `message:`,
+    `  type: Conversation/Operation Request`,
+    `  operation: ${op.type || '—'}`,
+  ]
+  if      (op.type === 'increment') lines.push(`  request: ${op.amount ?? 0}`)
+  else if (op.type === 'add_note')  lines.push(`  text: ${op.text ?? ''}`)
+  else if (op.type === 'set_title') lines.push(`  title: ${op.title ?? ''}`)
+  lines.push(`hash: ${hash || '—'}`)
+  return lines.join('\n')
+}
+
+function diffLCS(a, b) {
+  const m = a.length, n = b.length
+  const dp = Array.from({ length: m + 1 }, () => new Int32Array(n + 1))
+  for (let i = 1; i <= m; i++)
+    for (let j = 1; j <= n; j++)
+      dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1] + 1 : Math.max(dp[i-1][j], dp[i][j-1])
+  const edits = []
+  let i = m, j = n
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && a[i-1] === b[j-1]) {
+      edits.push({ type:'eq',  text: a[i-1] }); i--; j--
+    } else if (j > 0 && (i === 0 || dp[i][j-1] >= dp[i-1][j])) {
+      edits.push({ type:'ins', text: b[j-1] }); j--
+    } else {
+      edits.push({ type:'del', text: a[i-1] }); i--
+    }
+  }
+  return edits.reverse()
+}
+
+function buildDiff(a, b) {
+  const edits = diffLCS(a, b)
+  let aLine = 0, bLine = 0
+  const lines = edits.map(e => {
+    const row = { ...e }
+    if      (e.type === 'eq')  { row.aLine = ++aLine; row.bLine = ++bLine }
+    else if (e.type === 'del') { row.aLine = ++aLine }
+    else                       { row.bLine = ++bLine }
+    return row
+  })
+  const adds = lines.filter(l => l.type === 'ins').length
+  const dels = lines.filter(l => l.type === 'del').length
+  if (adds === 0 && dels === 0) return { adds: 0, dels: 0, hunks: [], lines }
+
+  const CONTEXT = 3
+  const changed = lines.map((l, i) => l.type !== 'eq' ? i : -1).filter(i => i >= 0)
+  const regions = []
+  for (const ci of changed) {
+    const s = Math.max(0, ci - CONTEXT)
+    const e = Math.min(lines.length - 1, ci + CONTEXT)
+    if (!regions.length || s > regions[regions.length-1].e + 1) {
+      regions.push({ s, e })
+    } else {
+      regions[regions.length-1].e = Math.max(regions[regions.length-1].e, e)
+    }
+  }
+  const hunks = regions.map(({ s, e }) => {
+    const slice = lines.slice(s, e + 1)
+    const fa = slice.find(l => l.aLine)?.aLine ?? 1
+    const fb = slice.find(l => l.bLine)?.bLine ?? 1
+    const ac = slice.filter(l => l.aLine).length
+    const bc = slice.filter(l => l.bLine).length
+    return { header: `@@ -${fa},${ac} +${fb},${bc} @@`, lines: slice }
+  })
+  return { adds, dels, hunks, lines }
+}
+
+function renderDiffHtml(diffResult, showFull) {
+  if (diffResult.adds === 0 && diffResult.dels === 0) {
+    return `<div class="yaml-diff__no-change">No state changes in this epoch</div>`
+  }
+  const displayHunks = showFull
+    ? [{ header: null, lines: diffResult.lines }]
+    : diffResult.hunks
+
+  let html = `<div class="yaml-diff"><div class="yaml-diff__bar">` +
+    `<span class="yaml-diff__stat yaml-diff__stat--added">+${diffResult.adds}</span>` +
+    `<span class="yaml-diff__stat yaml-diff__stat--removed">&#x2212;${diffResult.dels}</span>` +
+    `<button class="yaml-diff__toggle" data-action="toggle-diff">${showFull ? 'Show diff only' : 'Show whole document'}</button>` +
+    `</div><pre class="yaml-diff__pre">`
+
+  for (const hunk of displayHunks) {
+    html += `<div class="yaml-diff__hunk">`
+    if (hunk.header) html += `<div class="yaml-diff__hunkhead">${escHtml(hunk.header)}</div>`
+    for (const line of hunk.lines) {
+      const cls  = line.type === 'ins' ? 'yaml-diff__line--added' : line.type === 'del' ? 'yaml-diff__line--removed' : 'yaml-diff__line--equal'
+      const sign = line.type === 'ins' ? '+' : line.type === 'del' ? '&#x2212;' : '&nbsp;'
+      const aL   = line.aLine ? String(line.aLine) : ''
+      const bL   = line.bLine ? String(line.bLine) : ''
+      html += `<div class="yaml-diff__line ${cls}">` +
+        `<span class="yaml-diff__lineno yaml-diff__lineno--left">${escHtml(aL)}</span>` +
+        `<span class="yaml-diff__lineno yaml-diff__lineno--right">${escHtml(bL)}</span>` +
+        `<span class="yaml-diff__sign">${sign}</span>` +
+        `<span class="yaml-diff__text">${escHtml(line.text)}</span>` +
+        `</div>`
+    }
+    html += `</div>`
+  }
+  html += `</pre></div>`
+  return html
+}
+
+// ═══════════════════════════════════════════════════════════
+//  Epoch panel renderers
+// ═══════════════════════════════════════════════════════════
+
+function epochOpLabel(epoch) {
+  const hashes = epoch.ordered_entry_hashes || []
+  if (!hashes.length) return 'no-op'
+  const first = demo.entryMap[hashes[0]]
+  if (!first) return '?'
+  const op = first.operation_request || {}
+  if (op.type === 'increment') return op.amount < 0 ? 'decrement' : 'increment'
+  if (op.type === 'add_note')  return 'add_note'
+  if (op.type === 'set_title') return 'set_title'
+  if (op.type === 'noop')      return 'noop'
+  return op.type || '?'
+}
+
+function renderEpochList() {
+  const col = document.getElementById('epoch-list-col')
+  if (!col) return
+  const badge = document.getElementById('epochs-count-badge')
+  if (badge) badge.textContent = `${demo.epochs.length} epoch${demo.epochs.length !== 1 ? 's' : ''}`
+
+  const items = [
+    ...[...demo.epochs].reverse().map(ep => ({ key: String(ep.epoch), num: `#${ep.epoch}`, label: epochOpLabel(ep) })),
+    { key: '__init__', num: '#0', label: 'initial state' },
+  ]
+
+  col.innerHTML = items.map(({ key, num, label }) => {
+    const active = demo.selectedEpochKey === key ? 'active' : ''
+    return `<div class="epoch-item ${active}" data-action="select-epoch" data-epoch-key="${escHtml(key)}">` +
+      `<span class="epoch-item-num">${escHtml(num)}</span>` +
+      `<span class="epoch-item-label">${escHtml(label)}</span>` +
+      `</div>`
+  }).join('')
+}
+
+function renderEpochDetail() {
+  const col = document.getElementById('epoch-detail-col')
+  if (!col) return
+
+  if (demo.selectedEpochKey === null) {
+    col.innerHTML = `<div class="flex items-center justify-center h-32 text-xs p-6 text-center" style="color:#1a2e45;">← Select an epoch to inspect its changes</div>`
+    return
+  }
+
+  // Resolve before/after state and epoch metadata
+  let beforeState, afterState, epochObj, firstHash, firstEntry, entryCount
+
+  if (demo.selectedEpochKey === '__init__') {
+    beforeState = null
+    afterState  = demo.initialState
+    epochObj    = null
+    firstHash   = null
+    firstEntry  = null
+    entryCount  = 0
+  } else {
+    const epNum = parseInt(demo.selectedEpochKey, 10)
+    epochObj    = demo.epochs.find(ep => ep.epoch === epNum)
+    if (!epochObj) { col.innerHTML = `<div class="p-4 text-xs text-slate-700">Epoch not found</div>`; return }
+    const prevEp = demo.epochs.find(ep => ep.epoch === epNum - 1)
+    beforeState  = prevEp ? prevEp.state_snapshot : demo.initialState
+    afterState   = epochObj.state_snapshot
+    entryCount   = (epochObj.ordered_entry_hashes || []).length
+    firstHash    = (epochObj.ordered_entry_hashes || [])[0] || null
+    firstEntry   = firstHash ? demo.entryMap[firstHash] : null
+  }
+
+  // Diff
+  const diffResult = buildDiff(stateToLines(beforeState), stateToLines(afterState))
+
+  // Metadata row
+  const epLabel    = demo.selectedEpochKey === '__init__' ? '#0' : `#${demo.selectedEpochKey}`
+  const channel    = firstEntry?.channel_id || '—'
+  const opReq      = firstEntry?.operation_request || null
+  const opLabel    = opReq ? (opReq.type === 'increment' ? (opReq.amount < 0 ? 'decrement' : 'increment') : opReq.type) : '—'
+  const hashBefore = epochObj?.state_hash_before || '—'
+  const hashAfter  = epochObj?.state_hash_after  || '—'
+
+  // Doc state view
+  const DOC_NAME = 'Acme Software Services Agreement'
+  const docContent = demo.docStateMode === 'yaml'
+    ? stateToYaml(DOC_NAME, afterState)
+    : JSON.stringify(afterState, null, 2)
+
+  // Entry YAML
+  const entryYaml = entryToYaml(firstHash, firstEntry)
+
+  const sectionHeader = (label, extra = '') =>
+    `<div class="px-4 pt-3 pb-1.5 flex items-center gap-2 flex-wrap" style="border-bottom:1px solid #0c1525;">` +
+    `<p class="section-label">${label}</p>${extra}</div>`
+
+  col.innerHTML =
+    // ── Meta ──────────────────────────────────────────────
+    `<div class="px-4 pt-4 pb-3" style="border-bottom:1px solid #0c1525;">
+      <div class="flex items-center gap-3 flex-wrap mb-2">
+        <div class="flex items-center gap-1.5"><span class="section-label">Epoch</span><span class="text-sm font-bold text-white mono">${escHtml(epLabel)}</span></div>
+        ${epochObj ? `<div class="flex items-center gap-1.5"><span class="section-label">Channel</span><code class="hash-pill" style="color:#93c5fd;">${escHtml(channel)}</code></div>
+        <div class="flex items-center gap-1.5"><span class="section-label">Operation</span><code class="hash-pill" style="color:#6ee7b7;">${escHtml(opLabel)}</code></div>` : ''}
+      </div>
+      ${epochObj ? `<div class="flex items-center gap-2 text-xs flex-wrap">
+        <span class="section-label">Before</span><code class="hash-pill">${escHtml(hashBefore.slice(0,8))}&#x2026;</code>
+        <span style="color:#2d4068;">&#x2192;</span>
+        <span class="section-label">After</span><code class="hash-pill">${escHtml(hashAfter.slice(0,8))}&#x2026;</code>
+        ${entryCount > 1 ? `<span class="text-xs text-slate-700">&nbsp;&#x00B7;&nbsp;${entryCount} entries</span>` : ''}
+      </div>` : `<p class="text-xs" style="color:#1e3a55;">Snapshot before any processing — initial document state</p>`}
+    </div>` +
+
+    // ── Diff ──────────────────────────────────────────────
+    `<div style="border-bottom:1px solid #0c1525;">
+      ${sectionHeader('Diff (before &#x2192; after)')}
+      <div id="diff-view">${renderDiffHtml(diffResult, demo.diffShowFull)}</div>
+    </div>` +
+
+    // ── Current document state ─────────────────────────────
+    `<div style="border-bottom:1px solid #0c1525;">
+      ${sectionHeader('Current document state',
+        `<div class="flex items-center gap-1 ml-auto">` +
+        `<button class="yaml-diff__toggle" data-action="doc-mode" data-mode="yaml" style="${demo.docStateMode==='yaml'?'border-color:#3b5bdb;color:#60a5fa;':''}">YAML</button>` +
+        `<button class="yaml-diff__toggle" data-action="doc-mode" data-mode="json" style="${demo.docStateMode==='json'?'border-color:#3b5bdb;color:#60a5fa;':''}">JSON</button>` +
+        `<button class="yaml-diff__toggle" data-action="copy-doc">Copy</button>` +
+        `</div>`
+      )}
+      ${hashAfter !== '—' ? `<p class="px-4 pt-1 pb-0.5 text-xs mono" style="color:#203050;">BlueId: <span style="color:#2d4068;">${escHtml(hashAfter)}</span></p>` : ''}
+      <div class="overflow-x-auto scrollbar-thin px-4 py-2" style="max-height:220px;overflow-y:auto;">
+        <pre style="margin:0;font-family:'Fira Code','JetBrains Mono',monospace;font-size:.73rem;color:#475569;line-height:1.7;">${escHtml(docContent)}</pre>
+      </div>
+    </div>` +
+
+    // ── Input entry ────────────────────────────────────────
+    (epochObj && firstHash
+      ? `<div>
+          ${sectionHeader(
+            `Input entr${entryCount !== 1 ? `ies (${entryCount})` : 'y'}`,
+            `<button class="yaml-diff__toggle ml-auto" data-action="copy-entry">Copy</button>`
+          )}
+          ${firstHash ? `<p class="px-4 pt-1 pb-0.5 text-xs mono" style="color:#203050;">Entry hash: <span style="color:#2d4068;">${escHtml(firstHash)}</span></p>` : ''}
+          <div class="overflow-x-auto scrollbar-thin px-4 py-2" style="max-height:200px;overflow-y:auto;">
+            <pre style="margin:0;font-family:'Fira Code','JetBrains Mono',monospace;font-size:.73rem;color:#475569;line-height:1.7;">${escHtml(entryYaml)}</pre>
+            ${entryCount > 1 ? `<p class="text-xs mt-2" style="color:#2d4068;">+${entryCount - 1} more entr${entryCount - 1 === 1 ? 'y' : 'ies'} in this epoch</p>` : ''}
+          </div>
+        </div>`
+      : `<div class="px-4 py-3 text-xs" style="color:#1a2e45;font-style:italic;">No timeline entries in this epoch</div>`)
+}
+
+// ═══════════════════════════════════════════════════════════
+//  Reset
+// ═══════════════════════════════════════════════════════════
+
+function resetDemo() {
+  if (!confirm('Start a new demo contract? The current one stays in the database.')) return
+  Object.assign(demo, {
+    docId:null, alice:{timelineId:null,channelId:null,sessionId:null}, bob:{timelineId:null,channelId:null,sessionId:null},
+    busy:false, epochs:[], entryMap:{}, initialState:null, selectedEpochKey:null, diffShowFull:false, docStateMode:'yaml',
+  })
+  const panel = document.getElementById('epochs-panel')
+  if (panel) panel.style.display = 'none'
+  document.getElementById('workspace').classList.add('hidden')
+  document.getElementById('setup-screen').classList.remove('hidden')
+  document.getElementById('btn-reset').classList.add('hidden')
+  const btn = document.getElementById('btn-start-demo')
+  btn.disabled = false
+  document.getElementById('start-label').textContent = 'Initialize Demo'
+}
+
+// ═══════════════════════════════════════════════════════════
+//  Event delegation
+// ═══════════════════════════════════════════════════════════
+
+document.addEventListener('click', function(e) {
+  if (e.target.closest('#btn-start-demo')) { initDemo();        return }
+  if (e.target.closest('#btn-reset'))      { resetDemo();       return }
+  if (e.target.closest('#btn-process'))    { processSessions(); return }
+
+  // Epoch list selection
+  const epItem = e.target.closest('[data-action="select-epoch"]')
+  if (epItem) {
+    demo.selectedEpochKey = epItem.dataset.epochKey
+    demo.diffShowFull = false
+    renderEpochList()
+    renderEpochDetail()
+    return
+  }
+
+  // Diff toggle: show whole doc / show diff only
+  if (e.target.closest('[data-action="toggle-diff"]')) {
+    demo.diffShowFull = !demo.diffShowFull
+    const dv = document.getElementById('diff-view')
+    if (dv) {
+      const epNum = parseInt(demo.selectedEpochKey, 10)
+      const epochObj = demo.selectedEpochKey === '__init__' ? null : demo.epochs.find(ep => ep.epoch === epNum)
+      const prevEp   = epochObj ? demo.epochs.find(ep => ep.epoch === epNum - 1) : null
+      const beforeState = epochObj ? (prevEp ? prevEp.state_snapshot : demo.initialState) : null
+      const afterState  = epochObj ? epochObj.state_snapshot : demo.initialState
+      dv.innerHTML = renderDiffHtml(buildDiff(stateToLines(beforeState), stateToLines(afterState)), demo.diffShowFull)
+    }
+    return
+  }
+
+  // Doc state YAML/JSON tab switch
+  const dmBtn = e.target.closest('[data-action="doc-mode"]')
+  if (dmBtn) {
+    demo.docStateMode = dmBtn.dataset.mode
+    renderEpochDetail()
+    return
+  }
+
+  // Copy doc state
+  if (e.target.closest('[data-action="copy-doc"]')) {
+    const epNum      = parseInt(demo.selectedEpochKey, 10)
+    const epochObj   = demo.selectedEpochKey === '__init__' ? null : demo.epochs.find(ep => ep.epoch === epNum)
+    const afterState = epochObj ? epochObj.state_snapshot : demo.initialState
+    const text = demo.docStateMode === 'yaml'
+      ? stateToYaml('Acme Software Services Agreement', afterState)
+      : JSON.stringify(afterState, null, 2)
+    navigator.clipboard.writeText(text).then(() => toast('Copied to clipboard', 'success')).catch(() => toast('Copy failed', 'error'))
+    return
+  }
+
+  // Copy input entry
+  if (e.target.closest('[data-action="copy-entry"]')) {
+    const epNum    = parseInt(demo.selectedEpochKey, 10)
+    const epochObj = demo.epochs.find(ep => ep.epoch === epNum)
+    const hash     = epochObj ? (epochObj.ordered_entry_hashes || [])[0] : null
+    const entry    = hash ? demo.entryMap[hash] : null
+    navigator.clipboard.writeText(entryToYaml(hash, entry)).then(() => toast('Copied to clipboard', 'success')).catch(() => toast('Copy failed', 'error'))
+    return
+  }
+
+  // Action buttons
+  const ab = e.target.closest('[data-action-id]')
+  if (ab) doAction(ab.dataset.party, ab.dataset.actionId)
+})
+</script>
+</body>
+</html>

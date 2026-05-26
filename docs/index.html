@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blue Document Processor — Overview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <a href="index.html" class="topbar-brand">
+    <span class="dot"></span>
+    Blue Document Processor
+  </a>
+  <nav class="topbar-links">
+    <a href="index.html" class="active">Overview</a>
+    <a href="how-to.html">How-To Guide</a>
+    <a href="api.html">API Reference</a>
+  </nav>
+</header>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-group">
+      <p class="sidebar-group-label">Getting Started</p>
+      <a href="index.html#what-is-this" class="active">What is this?</a>
+      <a href="index.html#quick-start">Quick Start</a>
+      <a href="index.html#three-pages">The Three Pages</a>
+    </div>
+    <div class="sidebar-group">
+      <p class="sidebar-group-label">Core Concepts</p>
+      <a href="index.html#timelines">Timelines</a>
+      <a href="index.html#sessions">Sessions &amp; Epochs</a>
+      <a href="index.html#convergence">Convergence</a>
+      <a href="index.html#operations">Operations (Blue)</a>
+    </div>
+    <div class="sidebar-group">
+      <p class="sidebar-group-label">Guides</p>
+      <a href="how-to.html">How-To Guide</a>
+      <a href="api.html">API Reference</a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <article class="content">
+
+      <h1>Blue Document Processor</h1>
+      <p class="lead">
+        A deterministic, multi-timeline document state machine that guarantees
+        identical document state regardless of the order operations arrive from
+        different collaborators — using append-only timelines, causal ordering,
+        and reproducible epoch-based processing.
+      </p>
+
+      <!-- SCREENSHOT: Dashboard overview -->
+      <div class="screenshot-wrap">
+        <div class="screenshot-placeholder">
+          <span class="ph-icon">🖥️</span>
+          <span>screenshots/dashboard-overview.png</span>
+          <span style="font-size:11px;opacity:.6;">Full dashboard — Sessions · Timelines · Convergence Panel</span>
+        </div>
+        <!-- Replace above placeholder with:
+        <img src="screenshots/dashboard-overview.png" alt="Blue Document Processor dashboard showing session cards, timeline list, and convergence panel" />
+        -->
+      </div>
+      <p class="screenshot-caption">The dashboard: session cards on the left, timeline append forms in the centre, convergence panel on the right.</p>
+
+      <!-- WHAT IS THIS -->
+      <h2 id="what-is-this">What Is This?</h2>
+      <p>
+        In collaborative document editing, two people may send operations at the same time.
+        Without careful ordering, <em>Alice</em> and <em>Bob</em> might end up with
+        different document states — the classic "last write wins" problem.
+      </p>
+      <p>
+        <strong>Blue Document Processor</strong> solves this with a three-layer approach:
+      </p>
+      <ul>
+        <li><strong>Append-only timelines</strong> — every operation is immutably recorded with a sequence number and content hash.</li>
+        <li><strong>Causal + priority ordering</strong> — entries from multiple timelines are sorted deterministically using a topological (Kahn's) sort before processing.</li>
+        <li><strong>Session-based replay</strong> — each session independently replays the sorted entries and produces a state snapshot with a verifiable SHA-256 hash. Multiple sessions on the same document must converge to the same hash.</li>
+      </ul>
+
+      <div class="callout info">
+        <span class="callout-icon">ℹ️</span>
+        <div class="callout-body">
+          <strong>End-to-end demonstration.</strong>
+          Create a document, join as collaborators, append operations from different
+          timelines, and watch all sessions converge to the same state hash.
+        </div>
+      </div>
+
+      <!-- QUICK START -->
+      <h2 id="quick-start">Quick Start</h2>
+
+      <h3>Prerequisites</h3>
+      <ul>
+        <li>Node.js 20+ and npm</li>
+        <li>Docker (for PostgreSQL) or a running Postgres 14+ instance</li>
+      </ul>
+
+      <h3>1 — Start the database</h3>
+      <pre><code class="language-bash">cd app
+docker compose up -d    # starts postgres on :5432</code><span class="lang-badge">bash</span></pre>
+
+      <h3>2 — Install dependencies</h3>
+      <pre><code class="language-bash">npm install</code><span class="lang-badge">bash</span></pre>
+
+      <h3>3 — Create &amp; migrate the database</h3>
+      <pre><code class="language-bash">npm run db:create
+npm run db:migrate</code><span class="lang-badge">bash</span></pre>
+
+      <h3>4 — Run the dev server</h3>
+      <pre><code class="language-bash">npm run dev            # default port 3000
+PORT=3002 npm run dev  # custom port</code><span class="lang-badge">bash</span></pre>
+
+      <p>Open <code>http://localhost:3000</code> in your browser — you should see the dashboard.</p>
+
+      <div class="callout tip">
+        <span class="callout-icon">✅</span>
+        <div class="callout-body">
+          <strong>Seed demo data</strong> by clicking the <strong>Seed DB</strong> button
+          on the dashboard, or <code>POST /seed</code> via curl.
+          This creates alice, bob, carol, a shared document, two sessions, and
+          pre-baked timeline entries ready to process.
+        </div>
+      </div>
+
+      <!-- THREE PAGES -->
+      <h2 id="three-pages">The Three Pages</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Page</th>
+            <th>URL</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Dashboard</strong></td>
+            <td><code>/</code></td>
+            <td>Full control panel: create documents, join timelines, append entries, process sessions, view epochs &amp; convergence.</td>
+          </tr>
+          <tr>
+            <td><strong>Live Demo</strong></td>
+            <td><code>/demo.html</code></td>
+            <td>Animated multi-party scenario. Alice, Bob, and Carol send concurrent operations and converge automatically — no interaction needed.</td>
+          </tr>
+          <tr>
+            <td><strong>Stepper</strong></td>
+            <td><code>/stepper.html</code></td>
+            <td>Step-by-step wizard for manually constructing a document, configuring channels, appending entries, and running sessions one epoch at a time.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- SCREENSHOTS row -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0 28px;">
+        <div>
+          <div class="screenshot-wrap">
+            <div class="screenshot-placeholder" style="min-height:120px;">
+              <span class="ph-icon">🎬</span>
+              <span>screenshots/live-demo.png</span>
+            </div>
+          </div>
+          <p class="screenshot-caption" style="margin-top:-10px;">Live Demo — automated multi-party convergence animation.</p>
+        </div>
+        <div>
+          <div class="screenshot-wrap">
+            <div class="screenshot-placeholder" style="min-height:120px;">
+              <span class="ph-icon">🧭</span>
+              <span>screenshots/stepper.png</span>
+            </div>
+          </div>
+          <p class="screenshot-caption" style="margin-top:-10px;">Stepper — manually build &amp; replay a document epoch by epoch.</p>
+        </div>
+      </div>
+
+      <!-- TIMELINES -->
+      <h2 id="timelines">Timelines</h2>
+      <p>
+        A <strong>timeline</strong> is an append-only, owner-gated log of operations.
+        Think of it as a user's personal write channel into a shared document.
+      </p>
+      <ul>
+        <li>Each timeline has a single owner (a <code>username</code>). Only that username can append to it.</li>
+        <li>Entries are numbered sequentially (<code>seq 0, 1, 2 …</code>).</li>
+        <li>Each entry carries an <code>operation_request</code> (JSON), a SHA-256 <code>entry_hash</code>, and optional <code>dependencies</code> pointing to other timelines' sequence numbers (causal links).</li>
+        <li>Timelines are bound to documents via <strong>channel bindings</strong> (<code>document_channels</code>) with a <code>channel_priority</code> that influences ordering when causality is ambiguous.</li>
+      </ul>
+
+      <h3>Supported Operations</h3>
+      <table>
+        <thead>
+          <tr><th>Type</th><th>Fields</th><th>Effect on document state</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>set_title</code></td><td><code>title: string</code></td><td>Sets <code>state.title</code></td></tr>
+          <tr><td><code>increment_counter</code></td><td><code>amount?: number</code></td><td>Adds <code>amount</code> (default 1) to <code>state.counter</code></td></tr>
+          <tr><td><code>append_note</code></td><td><code>note: string</code></td><td>Pushes <code>note</code> to <code>state.notes[]</code></td></tr>
+        </tbody>
+      </table>
+
+      <!-- SESSIONS -->
+      <h2 id="sessions">Sessions &amp; Epochs</h2>
+      <p>
+        A <strong>session</strong> is an independent replay worker for a document.
+        Multiple sessions on the same document can be used to verify convergence — they
+        should all end at the same state hash.
+      </p>
+      <p>
+        A <strong>session processes entries in epochs</strong>. Each time
+        <code>POST /sessions/:id/process</code> is called (or triggered automatically
+        after an append on the dashboard):
+      </p>
+      <ol>
+        <li>All pending timeline entries are collected and causal-sorted.</li>
+        <li>Operations are applied to the previous state snapshot.</li>
+        <li>A new epoch is committed with a <code>state_snapshot</code> and <code>state_hash</code>.</li>
+        <li>The session's <code>applied_frontier</code> is advanced to the latest sequence numbers processed per timeline.</li>
+      </ol>
+
+      <div class="callout info">
+        <span class="callout-icon">ℹ️</span>
+        <div class="callout-body">
+          On the dashboard, appending an entry <strong>automatically processes all sessions</strong>
+          for that document — so epochs appear live without a manual "Process" click.
+        </div>
+      </div>
+
+      <div class="screenshot-wrap">
+        <div class="screenshot-placeholder">
+          <span class="ph-icon">📊</span>
+          <span>screenshots/view-epochs.png</span>
+          <span style="font-size:11px;opacity:.6;">Epoch list · state diff · operation detail</span>
+        </div>
+      </div>
+      <p class="screenshot-caption">View Epochs panel — epoch history on the left, state diff and applied operations on the right.</p>
+
+      <!-- CONVERGENCE -->
+      <h2 id="convergence">Convergence</h2>
+      <p>
+        <strong>Convergence</strong> means all sessions processing the same set of entries
+        produce identical <code>state_hash</code> values.
+        Because ordering is deterministic (causal dependency + channel priority + stable
+        tiebreaker), no matter when each session processes, the result is always the same.
+      </p>
+      <p>
+        The convergence panel on the dashboard checks
+        <code>GET /documents/:id/convergence</code> and shows each session's current hash
+        alongside a green ✓ (converged) or red ✗ (diverged).
+      </p>
+
+      <div class="screenshot-wrap">
+        <div class="screenshot-placeholder">
+          <span class="ph-icon">🔀</span>
+          <span>screenshots/convergence-panel.png</span>
+          <span style="font-size:11px;opacity:.6;">All sessions showing identical state hash = convergence</span>
+        </div>
+      </div>
+      <p class="screenshot-caption">Convergence panel — all sessions at the same hash.</p>
+
+      <!-- OPERATIONS -->
+      <h2 id="operations">Operations (Blue Language)</h2>
+      <p>
+        Operations are plain JSON objects sent as <code>operation_request</code> when
+        appending a timeline entry. The Blue processor applies them in order to compute
+        the next document state.
+      </p>
+
+      <pre><code class="language-json">{ "type": "set_title",        "title": "My Contract" }
+{ "type": "increment_counter", "amount": 5 }
+{ "type": "append_note",       "note": "Reviewed by Alice" }</code><span class="lang-badge">json</span></pre>
+
+      <p>
+        Document state always has the shape:
+      </p>
+      <pre><code class="language-json">{
+  "title":   "My Contract",
+  "counter": 5,
+  "notes":   ["Reviewed by Alice"]
+}</code><span class="lang-badge">json</span></pre>
+
+      <div class="callout warning">
+        <span class="callout-icon">⚠️</span>
+        <div class="callout-body">
+          <strong>Username enforcement.</strong>
+          <code>POST /timelines/:id/entries</code> checks that the supplied
+          <code>username</code> matches the timeline's owner. Mismatches return
+          <strong>403 Forbidden</strong>. Use the owner's username when appending.
+        </div>
+      </div>
+
+    </article>
+  </main>
+</div>
+
+</body>
+</html>

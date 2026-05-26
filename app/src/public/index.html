@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blue Document Processor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root { color-scheme: dark; }
+
+    body { background: #0f1117; }
+
+    .scrollbar-thin::-webkit-scrollbar { width: 4px; height: 4px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: #1e2130; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #3b4a6b; border-radius: 2px; }
+
+    .json-key   { color: #7dd3fc; }
+    .json-str   { color: #86efac; }
+    .json-num   { color: #fbbf24; }
+    .json-bool  { color: #f472b6; }
+    .json-null  { color: #94a3b8; }
+
+    @keyframes fadeIn  { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(8px); } }
+    .toast-enter { animation: fadeIn 0.25s ease forwards; }
+    .toast-exit  { animation: fadeOut 0.25s ease forwards; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { animation: spin 0.8s linear infinite; }
+
+    @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .pulse-dot { animation: pulse-dot 1.5s ease-in-out infinite; }
+
+    .card {
+      background: #161b2e;
+      border: 1px solid #1e2a45;
+      border-radius: 0.75rem;
+      transition: border-color 0.2s;
+    }
+    .card:hover { border-color: #2e3f6f; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #3b5bdb, #4c6ef5);
+      color: white;
+      font-weight: 600;
+      border-radius: 0.5rem;
+      padding: 0.4rem 1rem;
+      font-size: 0.875rem;
+      transition: opacity 0.15s, transform 0.1s;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+    }
+    .btn-primary:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+    .btn-primary:active:not(:disabled) { transform: translateY(0); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: transparent;
+      color: #7c8db5;
+      font-weight: 500;
+      border-radius: 0.5rem;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.8rem;
+      border: 1px solid #2a3658;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .btn-ghost:hover:not(:disabled) { background: #1e2840; color: #a5b4d4; border-color: #3b4f7a; }
+    .btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-sm {
+      padding: 0.25rem 0.65rem;
+      font-size: 0.75rem;
+    }
+
+    .input-field {
+      background: #0d1120;
+      border: 1px solid #1e2a45;
+      border-radius: 0.5rem;
+      color: #c9d5f0;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.875rem;
+      width: 100%;
+      transition: border-color 0.15s;
+      outline: none;
+    }
+    .input-field:focus { border-color: #3b5bdb; box-shadow: 0 0 0 2px rgba(59,91,219,0.2); }
+    .input-field::placeholder { color: #3d4f72; }
+
+    textarea.input-field { font-family: 'Fira Code', 'JetBrains Mono', monospace; font-size: 0.8rem; resize: vertical; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.15rem 0.55rem;
+      border-radius: 9999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .badge-green  { background: #052e16; color: #4ade80; border: 1px solid #166534; }
+    .badge-gray   { background: #1a1f2e; color: #94a3b8; border: 1px solid #2d3748; }
+    .badge-red    { background: #2d0a0a; color: #f87171; border: 1px solid #7f1d1d; }
+    .badge-yellow { background: #2d2006; color: #fbbf24; border: 1px solid #78350f; }
+    .badge-blue   { background: #0c1a40; color: #60a5fa; border: 1px solid #1e3a8a; }
+
+    .mono { font-family: 'Fira Code', 'JetBrains Mono', 'Courier New', monospace; }
+
+    .section-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #4a5a8a;
+      margin-bottom: 0.75rem;
+    }
+
+    details > summary { list-style: none; cursor: pointer; }
+    details > summary::-webkit-details-marker { display: none; }
+
+    .converge-row-match  { background: #051a10; }
+    .converge-row-diff   { background: #1a0a0a; }
+    .converge-row-match:hover { background: #073318; }
+    .converge-row-diff:hover  { background: #2d1010; }
+
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(5, 8, 20, 0.85);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      display: flex; align-items: center; justify-content: center;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .hash-pill {
+      font-family: 'Fira Code', monospace;
+      font-size: 0.7rem;
+      background: #0d1120;
+      border: 1px solid #1e2a45;
+      color: #7dd3fc;
+      padding: 0.1rem 0.45rem;
+      border-radius: 0.3rem;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .hash-pill:hover { border-color: #3b5bdb; }
+
+    .progress-track { background: #1a2035; border-radius: 9999px; height: 3px; }
+    .progress-bar   { background: linear-gradient(90deg, #3b5bdb, #60a5fa); border-radius: 9999px; height: 3px; transition: width 0.4s ease; }
+
+    .divider { border-top: 1px solid #1a2235; }
+
+    #toast-container {
+      position: fixed; bottom: 1.5rem; right: 1.5rem;
+      z-index: 100; display: flex; flex-direction: column; gap: 0.5rem;
+      max-width: 360px; width: calc(100% - 3rem);
+    }
+
+    /* ── Document preview / epoch diff panel ── */
+    .epoch-item {
+      display: flex; align-items: center; gap: .45rem;
+      padding: .45rem .7rem; cursor: pointer;
+      border-bottom: 1px solid #0c1525;
+      transition: background .12s; font-size: .75rem;
+    }
+    .epoch-item:hover  { background: #0d1626; }
+    .epoch-item.active { background: #0f1e36; border-left: 2px solid #3b5bdb; padding-left: calc(.7rem - 2px); }
+    .epoch-num   { font-family: 'Fira Code','JetBrains Mono',monospace; font-size: .68rem; color: #2d4068; min-width: 2rem; flex-shrink: 0; }
+    .epoch-item.active .epoch-num   { color: #60a5fa; }
+    .epoch-label { color: #64748b; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .epoch-item.active .epoch-label { color: #e2e8f0; }
+
+    .ydiff { font-family: 'Fira Code','JetBrains Mono','Courier New',monospace; font-size: .73rem; }
+    .ydiff-bar { display: flex; align-items: center; gap: .5rem; padding: .4rem .65rem; background: #050a10; border-bottom: 1px solid #0c1a2e; }
+    .ydiff-stat { font-weight: 700; padding: .1rem .35rem; border-radius: .25rem; }
+    .ydiff-stat-add { color: #4ade80; background: rgba(74,222,128,.1); }
+    .ydiff-stat-del { color: #f87171; background: rgba(248,113,113,.1); }
+    .ydiff-toggle { background: transparent; border: 1px solid #1e2d48; color: #4a5a8a; border-radius: .3rem; padding: .12rem .5rem; font-size: .68rem; cursor: pointer; margin-left: auto; font-family: inherit; }
+    .ydiff-toggle:hover { background: #0d1626; color: #a5b4d4; }
+    .ydiff pre { overflow-x: auto; margin: 0; padding: 0; background: #040a12; }
+    .ydiff-hunk { }
+    .ydiff-head { padding: .2rem .5rem .2rem .9rem; background: #060f1c; color: #203050; font-size: .68rem; font-family: inherit; border-top: 1px solid #0c1a2e; border-bottom: 1px solid #0a1525; }
+    .ydiff-line { display: flex; align-items: stretch; }
+    .ydiff-line-add { background: rgba(74,222,128,.07); }
+    .ydiff-line-del { background: rgba(248,113,113,.07); }
+    .ydiff-lno { min-width: 2.2rem; padding: .08rem .3rem; text-align: right; color: #162030; font-size: .66rem; border-right: 1px solid #0a1525; flex-shrink: 0; user-select: none; line-height: 1.65; }
+    .ydiff-sign { width: 1rem; text-align: center; flex-shrink: 0; padding: .08rem 0; line-height: 1.65; user-select: none; }
+    .ydiff-line-add .ydiff-sign { color: #4ade80; }
+    .ydiff-line-del .ydiff-sign { color: #f87171; }
+    .ydiff-line-eq  .ydiff-sign { color: #162030; }
+    .ydiff-text { padding: .08rem .45rem; white-space: pre; flex: 1; line-height: 1.65; }
+    .ydiff-line-add .ydiff-text { color: #86efac; }
+    .ydiff-line-del .ydiff-text { color: #fca5a5; }
+    .ydiff-line-eq  .ydiff-text { color: #374151; }
+    .ydiff-empty { padding: 1.25rem; text-align: center; color: #334155; font-size: .78rem; }
+
+    .preview-section { border-bottom: 1px solid #0f1a2e; }
+    .preview-section-head { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .7rem 1rem .5rem; }
+    .preview-label { font-size: .65rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #2d4068; }
+  </style>
+</head>
+<body class="text-slate-200 min-h-screen">
+
+<!-- ═══════════════════════════════════════════════════ HEADER ═══════ -->
+<header class="sticky top-0 z-40 border-b border-slate-800/60" style="background: rgba(15,17,23,0.95); backdrop-filter: blur(8px);">
+  <div class="max-w-screen-xl mx-auto px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
+
+    <!-- Logo + title -->
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background: linear-gradient(135deg,#1e3a8a,#3b5bdb);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="16" y1="13" x2="8" y2="13"/>
+          <line x1="16" y1="17" x2="8" y2="17"/>
+          <polyline points="10 9 9 9 8 9"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-base font-bold text-white tracking-tight">Blue Document Processor</h1>
+        <p class="text-xs text-slate-500">Timeline · CRDT · Convergence Engine</p>
+      </div>
+    </div>
+
+    <!-- Right controls -->
+    <div class="flex items-center gap-3 flex-wrap">
+      <!-- Health indicator -->
+      <div id="health-indicator" class="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-700/50" style="background:#0d1120;">
+        <div id="health-dot" class="w-2 h-2 rounded-full bg-slate-600"></div>
+        <span id="health-label" class="text-xs font-medium text-slate-400">checking…</span>
+      </div>
+
+      <!-- Auto-refresh toggle -->
+      <label class="flex items-center gap-2 cursor-pointer select-none">
+        <div class="relative">
+          <input type="checkbox" id="auto-refresh-toggle" class="sr-only" checked />
+          <div class="w-9 h-5 bg-slate-700 rounded-full transition-colors duration-200" id="toggle-track"></div>
+          <div class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200" id="toggle-thumb"></div>
+        </div>
+        <span class="text-xs text-slate-400">Auto-refresh</span>
+      </label>
+
+      <!-- New Document button -->
+      <button id="btn-new-doc" class="btn-ghost">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        New Document
+      </button>
+
+      <!-- Demo link -->
+      <a href="/demo.html" class="btn-ghost">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Live Demo
+      </a>
+
+      <!-- Stepper link -->
+      <a href="/stepper.html" class="btn-ghost">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+        Stepper
+      </a>
+
+      <!-- Seed button -->
+      <button id="btn-seed" class="btn-primary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2C8.5 2 5 5 5 8.5c0 5 7 13.5 7 13.5s7-8.5 7-13.5C19 5 15.5 2 12 2z"/></svg>
+        Seed Database
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════ MAIN ═══════ -->
+<main class="max-w-screen-xl mx-auto px-4 py-6 space-y-6">
+
+  <!-- ══════════════ DOCUMENTS PANEL ══════════════ -->
+  <section class="card p-5 space-y-4" id="documents-section">
+    <div class="flex items-center justify-between flex-wrap gap-3">
+      <div>
+        <p class="section-title">Documents</p>
+        <h2 class="text-lg font-bold text-white -mt-1">Blue Contracts</h2>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-refresh-documents" class="btn-ghost btn-sm">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          Refresh
+        </button>
+        <button id="btn-new-doc-panel" class="btn-primary btn-sm">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          New Document
+        </button>
+      </div>
+    </div>
+    <div id="documents-list" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+      <div class="flex items-center justify-center h-20">
+        <svg class="spinner text-indigo-500" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke-opacity="1"/></svg>
+      </div>
+    </div>
+
+    <!-- Document epoch preview panel -->
+    <div id="doc-preview-panel" class="card p-0 overflow-hidden" style="display:none;">
+      <div class="px-5 py-3 flex items-center justify-between gap-3 flex-wrap" style="border-bottom:1px solid #0f1a2e;background:#0a0f1c;">
+        <div class="flex items-center gap-3">
+          <div>
+            <p class="section-title mb-0" style="margin-bottom:0;">Document Epochs</p>
+            <p id="preview-doc-name" class="text-sm font-semibold text-white mt-0.5">—</p>
+          </div>
+          <div id="preview-session-select-wrap" class="flex items-center gap-2" style="display:none;">
+            <label class="text-xs text-slate-600">Session:</label>
+            <select id="preview-session-select" class="input-field" style="width:auto;font-size:.75rem;padding:.25rem .5rem;">
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 flex-wrap">
+          <code id="preview-epochs-count" class="badge badge-blue text-xs">0 epochs</code>
+          <label class="flex items-center gap-1.5 cursor-pointer select-none" title="When on, the panel always scrolls to and highlights the most recent change">
+            <input type="checkbox" id="preview-auto-select" checked
+              style="width:.85rem;height:.85rem;accent-color:#3b5bdb;cursor:pointer;" />
+            <span class="text-xs" style="color:#4a5a8a;">Track latest</span>
+          </label>
+          <button class="btn-ghost btn-sm" data-action="close-doc-preview">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            Close
+          </button>
+        </div>
+      </div>
+      <div id="preview-loading" style="display:none;align-items:center;justify-content:center;height:6rem;">
+        <svg class="spinner text-indigo-500" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke-opacity="1"/></svg>
+        <span class="ml-3 text-slate-600 text-sm">Loading epochs…</span>
+      </div>
+      <div id="preview-content" style="display:none;grid-template-columns:180px 1fr;min-height:280px;">
+        <div id="preview-epoch-list" class="scrollbar-thin" style="border-right:1px solid #0c1a2e;overflow-y:auto;max-height:480px;"></div>
+        <div id="preview-epoch-detail" class="scrollbar-thin" style="overflow-y:auto;max-height:480px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2-col grid -->
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+
+    <!-- ══════════════ TIMELINES PANEL ══════════════ -->
+    <section class="card p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="section-title">Timelines</p>
+          <h2 class="text-lg font-bold text-white -mt-1">Document Streams</h2>
+        </div>
+        <button id="btn-refresh-timelines" class="btn-ghost btn-sm" title="Refresh">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          Refresh
+        </button>
+      </div>
+
+      <div id="timelines-list" class="space-y-3">
+        <div class="flex items-center justify-center h-24">
+          <svg class="spinner text-indigo-500" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke-opacity="1"/></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ SESSIONS PANEL ══════════════ -->
+    <section class="card p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="section-title">Sessions</p>
+          <h2 class="text-lg font-bold text-white -mt-1">Replay Workers</h2>
+        </div>
+        <button id="btn-refresh-sessions" class="btn-ghost btn-sm">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          Refresh
+        </button>
+      </div>
+
+      <div id="sessions-list" class="space-y-3">
+        <div class="flex items-center justify-center h-24">
+          <svg class="spinner text-indigo-500" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke-opacity="1"/></svg>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ══════════════ CONVERGENCE PANEL ══════════════ -->
+  <section class="card p-5 space-y-5" id="convergence-section">
+    <div class="flex items-center justify-between flex-wrap gap-3">
+      <div>
+        <p class="section-title">Convergence</p>
+        <h2 class="text-lg font-bold text-white -mt-1">State Consistency Check</h2>
+      </div>
+      <div class="flex items-center gap-2">
+        <label class="text-xs text-slate-500 flex items-center gap-1.5">
+          Document ID:
+          <input id="convergence-doc-id" class="input-field" style="width:200px;" placeholder="auto-detect" />
+        </label>
+        <button id="btn-refresh-convergence" class="btn-ghost btn-sm">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          Refresh
+        </button>
+      </div>
+    </div>
+
+    <div id="convergence-banner" class="hidden rounded-xl p-4 flex items-center gap-4">
+      <span id="convergence-icon" class="text-3xl"></span>
+      <div>
+        <p id="convergence-status-text" class="text-lg font-bold"></p>
+        <p id="convergence-sub-text" class="text-sm opacity-70"></p>
+      </div>
+    </div>
+
+    <div id="convergence-content">
+      <div class="flex items-center justify-center h-20 text-slate-600 text-sm">
+        No document loaded — click Refresh or seed the database
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ══════════════════════════════════ CREATE DOCUMENT MODAL ═══════ -->
+<div id="create-doc-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+  <div class="card w-full max-w-md mx-4">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-800">
+      <div>
+        <p class="section-title">New Document</p>
+        <h3 class="text-base font-bold text-white -mt-1">Create a Blue Contract</h3>
+      </div>
+      <button id="create-doc-close" class="btn-ghost btn-sm px-2 py-2">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="px-6 py-5 space-y-4">
+      <div>
+        <label class="block text-xs text-slate-500 mb-1.5 font-medium">Document Name <span class="text-red-500">*</span></label>
+        <input id="create-doc-name" class="input-field" placeholder="e.g. Q4 Review Contract" autocomplete="off" />
+      </div>
+      <div>
+        <label class="block text-xs text-slate-500 mb-1.5 font-medium">Initial Document Title <span class="text-slate-600">(optional)</span></label>
+        <input id="create-doc-title" class="input-field" placeholder="Defaults to document name" autocomplete="off" />
+        <p class="text-xs text-slate-600 mt-1">This sets the <code class="mono" style="color:#7dd3fc">title</code> field in the initial state.</p>
+      </div>
+      <div id="create-doc-error" class="hidden rounded-lg px-3 py-2 text-xs text-red-300" style="background:#2d0a0a;border:1px solid #7f1d1d;"></div>
+      <div class="flex items-center justify-end gap-3 pt-1">
+        <button id="create-doc-cancel" class="btn-ghost">Cancel</button>
+        <button id="create-doc-submit" class="btn-primary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          <span id="create-doc-submit-label">Create Document</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════ JOIN DOCUMENT MODAL ═════════ -->
+<div id="join-doc-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+  <div class="card w-full max-w-md mx-4">
+    <div class="px-6 py-5 space-y-5">
+      <!-- Invite header -->
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center" style="background:linear-gradient(135deg,#1e3a8a,#3b5bdb);">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <h3 class="text-lg font-bold text-white">You've been invited!</h3>
+        <p class="text-sm text-slate-400">Join this document to start collaborating</p>
+      </div>
+
+      <!-- Document info -->
+      <div class="rounded-xl p-4 space-y-1" style="background:#080d1a;border:1px solid #1e2a45;">
+        <p class="text-xs text-slate-500 uppercase tracking-widest">Document</p>
+        <p id="join-doc-name" class="font-bold text-white text-base">Loading…</p>
+        <p id="join-doc-id" class="text-xs text-slate-600 mono"></p>
+      </div>
+
+      <!-- Username input -->
+      <div>
+        <label class="block text-xs text-slate-500 mb-1.5 font-medium">Your Username <span class="text-red-500">*</span></label>
+        <input id="join-username" class="input-field" placeholder="e.g. alice" autocomplete="off"
+               pattern="[a-z0-9_-]+" title="lowercase letters, numbers, _ and -" />
+        <p class="text-xs text-slate-600 mt-1">Lowercase letters, numbers, <code class="mono" style="color:#7dd3fc">_</code> and <code class="mono" style="color:#7dd3fc">-</code> only.</p>
+      </div>
+
+      <div id="join-doc-error" class="hidden rounded-lg px-3 py-2 text-xs text-red-300" style="background:#2d0a0a;border:1px solid #7f1d1d;"></div>
+
+      <div class="flex items-center justify-between gap-3">
+        <button id="join-doc-cancel" class="btn-ghost">Not now</button>
+        <button id="join-doc-submit" class="btn-primary flex-1 justify-center">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          <span id="join-doc-submit-label">Join & Start Contributing</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ MODAL ═══════ -->
+<div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+  <div class="card w-full max-w-2xl max-h-screen overflow-hidden flex flex-col mx-4" style="max-height:90vh;">
+    <!-- Modal header -->
+    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-800">
+      <div>
+        <p class="section-title">Epoch Detail</p>
+        <h3 id="modal-title" class="text-base font-bold text-white -mt-1">Epoch #</h3>
+      </div>
+      <button id="modal-close" class="btn-ghost btn-sm px-2 py-2 rounded-lg">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <!-- Modal body -->
+    <div id="modal-body" class="flex-1 overflow-y-auto scrollbar-thin p-6 space-y-4"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ TOASTS ══════ -->
+<div id="toast-container" aria-live="polite"></div>
+
+<!-- ═══════════════════════════════════════════════════ SCRIPT ══════ -->
+<script>
+// ──────────────────────────────────────────────────────────────────
+//  CONFIG
+// ──────────────────────────────────────────────────────────────────
+const API = window.location.origin;
+const REFRESH_INTERVAL = 5000;
+
+// ──────────────────────────────────────────────────────────────────
+//  STATE
+// ──────────────────────────────────────────────────────────────────
+const state = {
+  timelines: [],
+  sessions: [],
+  documents: [],
+  convergence: null,
+  autoRefresh: true,
+  refreshTimer: null,
+  openTimeline: null,    // id of expanded append form
+  firstDocumentId: null, // auto-detected from first timeline
+  pendingJoinDocId: null, // set when ?doc= param detected
+  docPreview: {
+    docId: null,
+    docName: null,
+    initialState: null,
+    sessions: [],
+    selectedSessionId: null,
+    epochs: [],
+    entryMap: {},
+    selectedEpochKey: null,  // '__init__' | String(epochNumber) | null
+    diffShowFull: false,
+    docStateMode: 'yaml',
+    loading: false,
+    autoSelectLatest: true,  // when on, always shows the most recent epoch
+  },
+};
+
+// ──────────────────────────────────────────────────────────────────
+//  UTILITY
+// ──────────────────────────────────────────────────────────────────
+function shortId(id, len = 8) {
+  if (!id) return '—';
+  return String(id).slice(0, len);
+}
+
+function shortHash(h, len = 12) {
+  if (!h) return '—';
+  return String(h).slice(0, len);
+}
+
+function formatFrontier(f) {
+  if (!f || typeof f !== 'object') return '0';
+  const seqs = Object.values(f).map(Number).filter(n => !Number.isNaN(n));
+  if (seqs.length === 0) return '0';
+  // frontier stores last applied seq per timeline; total applied = Σ(seq + 1)
+  return String(seqs.reduce((a, b) => a + b + 1, 0));
+}
+
+function copyToClipboard(text) {
+  navigator.clipboard.writeText(text).then(() => toast('Copied to clipboard', 'info'));
+}
+
+function renderHashPill(hash) {
+  if (!hash) return '<span class="text-slate-600 mono text-xs">—</span>';
+  const short = shortHash(hash);
+  return `<span class="hash-pill" title="${hash}" onclick="copyToClipboard('${hash}')">${short}…</span>`;
+}
+
+function renderIdPill(id) {
+  if (!id) return '<span class="text-slate-600 mono text-xs">—</span>';
+  const short = shortId(id);
+  return `<span class="hash-pill" style="color:#a78bfa" title="${id}" onclick="copyToClipboard('${id}')">${short}…</span>`;
+}
+
+// Minimal JSON syntax highlighter
+function highlightJson(obj) {
+  let str;
+  try {
+    str = typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2);
+  } catch { str = String(obj); }
+  return str
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"([\w$]+)":/g, '<span class="json-key">"$1"</span>:')
+    .replace(/: "([^"]*)"/g, ': <span class="json-str">"$1"</span>')
+    .replace(/: (-?\d+\.?\d*)/g, ': <span class="json-num">$1</span>')
+    .replace(/: (true|false)/g, ': <span class="json-bool">$1</span>')
+    .replace(/: (null)/g, ': <span class="json-null">$1</span>');
+}
+
+function spinnerSvg(size = 18) {
+  return `<svg class="spinner" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity="0.2"/><path d="M12 2a10 10 0 0 1 10 10" stroke-opacity="1"/></svg>`;
+}
+
+// ──────────────────────────────────────────────────────────────────
+//  TOAST
+// ──────────────────────────────────────────────────────────────────
+function toast(message, type = 'success') {
+  const container = document.getElementById('toast-container');
+  const colors = {
+    success: 'border-green-700/50 bg-green-950/90 text-green-200',
+    error:   'border-red-700/50 bg-red-950/90 text-red-200',
+    info:    'border-indigo-700/50 bg-indigo-950/90 text-indigo-200',
+    warn:    'border-yellow-700/50 bg-yellow-950/90 text-yellow-200',
+  };
+  const icons = {
+    success: '✅',
+    error: '❌',
+    info: 'ℹ️',
+    warn: '⚠️',
+  };
+  const el = document.createElement('div');
+  el.className = `toast-enter flex items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-2xl ${colors[type] || colors.info}`;
+  el.style.cssText = 'backdrop-filter:blur(8px);';
+  el.innerHTML = `<span class="mt-0.5 shrink-0">${icons[type] || '•'}</span><span class="flex-1 leading-snug">${escHtml(String(message))}</span>`;
+  container.appendChild(el);
+  setTimeout(() => {
+    el.classList.remove('toast-enter');
+    el.classList.add('toast-exit');
+    setTimeout(() => el.remove(), 280);
+  }, 4000);
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ──────────────────────────────────────────────────────────────────
+//  API HELPERS
+// ──────────────────────────────────────────────────────────────────
+async function apiFetch(path, options = {}) {
+  const res = await fetch(`${API}${path}`, {
+    headers: { 'Content-Type': 'application/json', ...options.headers },
+    ...options,
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body?.error || body?.message || `HTTP ${res.status}`);
+  return body;
+}
+
+async function apiPost(path, data) {
+  return apiFetch(path, { method: 'POST', body: JSON.stringify(data) });
+}
+
+// ──────────────────────────────────────────────────────────────────
+//  HEALTH
+// ──────────────────────────────────────────────────────────────────
+async function checkHealth() {
+  const dot   = document.getElementById('health-dot');
+  const label = document.getElementById('health-label');
+  try {
+    const data = await apiFetch('/health');
+    dot.className   = 'w-2 h-2 rounded-full bg-green-400 pulse-dot';
+    label.textContent = data?.status || 'ok';
+    label.className = 'text-xs font-medium text-green-400';
+  } catch {
+    dot.className   = 'w-2 h-2 rounded-full bg-red-500';
+    label.textContent = 'offline';
+    label.className = 'text-xs font-medium text-red-400';
+  }
+}
+
+// ──────────────────────────────────────────────────────────────────
+//  SEED
+// ──────────────────────────────────────────────────────────────────
+async function seedDatabase() {
+  const btn = document.getElementById('btn-seed');
+  btn.disabled = true;
+  btn.innerHTML = spinnerSvg(14) + ' Seeding…';
+  try {
+    const data = await apiPost('/seed', {});
+    toast(data?.message || 'Database seeded successfully', 'success');
+    await refreshAll();
+  } catch (e) {
+    toast(`Seed failed: ${e.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2C8.5 2 5 5 5 8.5c0 5 7 13.5 7 13.5s7-8.5 7-13.5C19 5 15.5 2 12 2z"/></svg> Seed Database`;
+  }
+}
+
+// ──────────────────────────────────────────────────────────────────
+//  TIMELINES
+// ──────────────────────────────────────────────────────────────────
+const EXAMPLE_OPS = [
+  { label: 'Increment', value: '{"type":"increment","amount":1}' },
+  { label: 'Add Note',  value: '{"type":"add_note","text":"approved"}' },
+  { label: 'Set Title', value: '{"type":"set_title","title":"New Title"}' },
+];
+
+async function fetchTimelines() {
+  try {
+    const data = await apiFetch('/timelines');
+    state.timelines = Array.isArray(data) ? data : (data.timelines || []);
+    // Auto-detect first document id
+    if (state.timelines.length > 0 && state.timelines[0].document_id) {
+      state.firstDocumentId = state.timelines[0].document_id;
+    }
+    renderTimelines();
+  } catch (e) {
+    document.getElementById('timelines-list').innerHTML =
+      `<div class="text-red-400 text-sm text-center py-6">Failed to load timelines: ${escHtml(e.message)}</div>`;
+  }
+}
+
+function renderTimelines() {
+  const container = document.getElementById('timelines-list');
+  if (!state.timelines.length) {
+    container.innerHTML = `
+      <div class="text-center py-8 space-y-2">
+        <div class="text-2xl">📄</div>
+        <p class="text-slate-500 text-sm">No timelines found</p>
+        <p class="text-slate-600 text-xs">Click "Seed Database" to create demo data</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = state.timelines.map(t => renderTimelineCard(t)).join('');
+}
+
+function renderTimelineCard(t) {
+  const isOpen = state.openTimeline === t.id;
+  const channels = (t.document_channels || []);
+  const channelOpts = channels.map(c =>
+    `<option value="${escHtml(c.id)}">${escHtml(c.name || c.id)}</option>`
+  ).join('');
+
+  return `
+    <div class="rounded-xl border border-slate-800 overflow-hidden" style="background:#0d1120;" id="tl-card-${t.id}">
+      <!-- Timeline header -->
+      <div class="px-4 py-3 flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background:linear-gradient(135deg,#1e3a8a20,#3b5bdb30);border:1px solid #1e3a8a;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-white text-sm truncate">${escHtml(t.name || 'Untitled Timeline')}</span>
+              <span class="badge badge-blue">${t.entry_count ?? 0} entries</span>
+            </div>
+            <div class="flex items-center gap-2 mt-0.5 text-xs text-slate-500">
+              <span>ID: ${renderIdPill(t.id)}</span>
+              <span>·</span>
+              <span>Owner: <span class="text-slate-400">${escHtml(t.owner || '—')}</span></span>
+              ${t.head_seq != null ? `<span>·</span><span>Seq: <span class="text-indigo-400 font-mono">${t.head_seq}</span></span>` : ''}
+            </div>
+          </div>
+        </div>
+
+        <button
+          class="btn-ghost btn-sm"
+          data-action="toggle-append"
+          data-timeline-id="${t.id}"
+          id="tl-toggle-${t.id}"
+          aria-expanded="${isOpen}"
+          style="pointer-events:auto"
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="transition:transform 0.2s;transform:rotate(${isOpen?'180':'0'}deg)" id="tl-chevron-${t.id}"><polyline points="6 9 12 15 18 9"/></svg>
+          ${isOpen ? 'Hide' : 'Append'}
+        </button>
+      </div>
+
+      <!-- Append form -->
+      <div id="tl-form-${t.id}" class="${isOpen ? '' : 'hidden'} border-t border-slate-800 px-4 py-4 space-y-3">
+        <p class="text-xs font-semibold text-slate-500 uppercase tracking-widest">Append Entry</p>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">Username</label>
+            <input
+              id="tl-user-${t.id}"
+              class="input-field"
+              placeholder="username"
+              value="${escHtml(t.owner || '')}"
+            />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">Channel</label>
+            ${channels.length
+              ? `<select id="tl-chan-${t.id}" class="input-field">${channelOpts}</select>`
+              : `<input id="tl-chan-${t.id}" class="input-field" placeholder="channel-id" />`
+            }
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs text-slate-500">Operation (JSON)</label>
+            <div class="flex gap-1">
+              ${EXAMPLE_OPS.map(ex =>
+                `<button class="btn-ghost btn-sm" style="font-size:0.65rem;padding:0.15rem 0.5rem;"
+                  data-action="set-op" data-timeline-id="${t.id}" data-value="${escHtml(ex.value)}">${ex.label}</button>`
+              ).join('')}
+            </div>
+          </div>
+          <textarea
+            id="tl-op-${t.id}"
+            class="input-field"
+            rows="3"
+            placeholder='{"type":"increment","amount":1}'
+          >{"type":"increment","amount":1}</textarea>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            class="btn-primary"
+            id="tl-submit-${t.id}"
+            data-action="append"
+            data-timeline-id="${t.id}"
+          >
+            <svg id="tl-submit-icon-${t.id}" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="pointer-events:none"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            <span id="tl-submit-label-${t.id}">Append Entry</span>
+          </button>
+          <div id="tl-result-${t.id}" class="text-xs"></div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function toggleAppendForm(id) {
+  state.openTimeline = state.openTimeline === id ? null : id;
+  renderTimelines();
+}
+
+function setOp(timelineId, value) {
+  const el = document.getElementById(`tl-op-${timelineId}`);
+  if (el) {
+    el.value = value;
+    el.focus();
+  }
+}
+
+async function appendEntry(timelineId) {
+  const btn    = document.getElementById(`tl-submit-${timelineId}`);
+  const label  = document.getElementById(`tl-submit-label-${timelineId}`);
+  const result = document.getElementById(`tl-result-${timelineId}`);
+  const user   = document.getElementById(`tl-user-${timelineId}`)?.value?.trim();
+  const chan    = document.getElementById(`tl-chan-${timelineId}`)?.value?.trim();
+  const opRaw  = document.getElementById(`tl-op-${timelineId}`)?.value?.trim();
+
+  let operation;
+  try {
+    operation = JSON.parse(opRaw);
+  } catch {
+    result.innerHTML = `<span class="text-red-400">Invalid JSON in operation field</span>`;
+    return;
+  }
+
+  const icon = document.getElementById(`tl-submit-icon-${timelineId}`);
+  btn.disabled = true;
+  label.textContent = 'Appending…';
+  if (icon) icon.outerHTML = spinnerSvg(13).replace('<svg', `<svg id="tl-submit-icon-${timelineId}"`);
+  result.innerHTML = '';
+
+  try {
+    const data = await apiPost(`/timelines/${timelineId}/entries`, {
+      username: user,
+      channel_id: chan,
+      operation_request: operation,
+    });
+    result.innerHTML = `<span class="text-green-400">✓ seq ${data?.seq ?? data?.entry?.seq ?? '?'}</span>`;
+    toast(`Entry appended to timeline`, 'success');
+    // Auto-process all sessions of this document so epochs appear live in View Epochs
+    const tl    = state.timelines.find(t => t.id === timelineId);
+    const docId = tl?.document_id;
+    if (docId) {
+      try {
+        const sessions = await apiFetch(`/documents/${docId}/sessions`);
+        if (Array.isArray(sessions)) {
+          await Promise.all(sessions.map(s =>
+            apiPost(`/sessions/${s.id}/process`, {}).catch(() => {})));
+        }
+      } catch {}
+    }
+    await refreshAll();
+  } catch (e) {
+    result.innerHTML = `<span class="text-red-400">✗ ${escHtml(e.message)}</span>`;
+    toast(`Append failed: ${e.message}`, 'error');
+  } finally {
+    // refreshAll() re-renders the card; re-query in case DOM was replaced
+    const freshBtn   = document.getElementById(`tl-submit-${timelineId}`);
+    const freshLabel = document.getElementById(`tl-submit-label-${timelineId}`);
+    const freshIcon  = document.getElementById(`tl-submit-icon-${timelineId}`);
+    if (freshBtn)   freshBtn.disabled   = false;
+    if (freshLabel) freshLabel.textContent = 'Append Entry';
+    if (freshIcon)  freshIcon.outerHTML = `<svg id="tl-submit-icon-${timelineId}" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="pointer-events:none"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`;
+  }
+}
+
+// ──────────────────────────────────────────────────────────────────
+//  SESSIONS
+// ──────────────────────────────────────────────────────────────────
+async function fetchSessions() {
+  try {
+    const data = await apiFetch('/diagnostics');
+    state.sessions = Array.isArray(data) ? data : (data.sessions || data.workers || []);
+    renderSessions();
+  } catch (e) {
+    document.getElementById('sessions-list').innerHTML =
+      `<div class="text-red-400 text-sm text-center py-6">Failed to load sessions: ${escHtml(e.message)}</div>`;
+  }
+}
+
+function sessionStatusBadge(status) {
+  const s = (status || '').toLowerCase();
+  if (s === 'active' || s === 'running')   return `<span class="badge badge-green">${escHtml(status)}</span>`;
+  if (s === 'failed' || s === 'error')     return `<span class="badge badge-red">${escHtml(status)}</span>`;
+  if (s === 'idle' || s === 'waiting')     return `<span class="badge badge-gray">${escHtml(status)}</span>`;
+  return `<span class="badge badge-blue">${escHtml(status || 'unknown')}</span>`;
+}
+
+function renderSessions() {
+  const container = document.getElementById('sessions-list');
+  if (!state.sessions.length) {
+    container.innerHTML = `
+      <div class="text-center py-8 space-y-2">
+        <div class="text-2xl">🤖</div>
+        <p class="text-slate-500 text-sm">No sessions found</p>
+        <p class="text-slate-600 text-xs">Seed the database to create demo sessions</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = state.sessions.map(s => `
+    <div class="rounded-xl border border-slate-800 p-4 space-y-3" style="background:#0d1120;">
+      <!-- Session header -->
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background:#0c1a40;border:1px solid #1e3a8a;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-white text-sm truncate">${escHtml(s.name || s.id || 'Session')}</span>
+              ${sessionStatusBadge(s.status || s.state)}
+            </div>
+            <div class="text-xs text-slate-500 mt-0.5">
+              ID: ${renderIdPill(s.id)}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Session metrics -->
+      <div class="grid grid-cols-3 gap-2">
+        <div class="rounded-lg p-2 text-center" style="background:#080d1a;">
+          <p class="text-xs text-slate-600 uppercase tracking-wide mb-0.5">Epoch</p>
+          <p class="text-sm font-bold text-indigo-400 mono">${s.current_epoch ?? s.epoch ?? 0}</p>
+        </div>
+        <div class="rounded-lg p-2 text-center" style="background:#080d1a;">
+          <p class="text-xs text-slate-600 uppercase tracking-wide mb-0.5">Frontier</p>
+          <p class="text-sm font-bold text-purple-400 mono" title="${escHtml(JSON.stringify(s.applied_frontier ?? s.frontier ?? {}))}">${formatFrontier(s.applied_frontier ?? s.frontier)}</p>
+        </div>
+        <div class="rounded-lg p-2 text-center" style="background:#080d1a;">
+          <p class="text-xs text-slate-600 uppercase tracking-wide mb-0.5">State Hash</p>
+          <p class="text-sm font-bold text-sky-400 mono" title="${s.state_hash || ''}">${shortHash(s.state_hash)}</p>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <button
+          class="btn-ghost btn-sm"
+          id="sess-process-btn-${s.id}"
+          onclick="processSession('${s.id}')"
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span id="sess-process-label-${s.id}">Process</span>
+        </button>
+        <button
+          class="btn-ghost btn-sm"
+          onclick="viewEpochs('${s.id}', '${escHtml(s.name || s.id)}')"
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          View Epochs
+        </button>
+        <span id="sess-result-${s.id}" class="text-xs"></span>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function processSession(sessionId) {
+  const btn    = document.getElementById(`sess-process-btn-${sessionId}`);
+  const label  = document.getElementById(`sess-process-label-${sessionId}`);
+  const result = document.getElementById(`sess-result-${sessionId}`);
+
+  if (btn) btn.disabled = true;
+  if (label) label.textContent = 'Processing…';
+
+  try {
+    const data = await apiPost(`/sessions/${sessionId}/process`, {});
+    if (result) result.innerHTML = `<span class="text-green-400">✓ done</span>`;
+    toast(`Session processed`, 'success');
+    await fetchSessions();
+    await fetchConvergence();
+    // Refresh epoch panel if open — pick this session since it just got a new epoch
+    const dp = state.docPreview;
+    const panel = document.getElementById('doc-preview-panel');
+    if (dp.docId && panel && panel.style.display !== 'none') {
+      try {
+        const freshSessions = await apiFetch(`/documents/${dp.docId}/sessions`);
+        if (Array.isArray(freshSessions) && freshSessions.length > 0) {
+          dp.sessions = freshSessions;
+          const processed = freshSessions.find(s => s.id === sessionId);
+          if (processed) {
+            // If track-latest is on, always show the processed session
+            if (dp.autoSelectLatest) dp.selectedSessionId = sessionId;
+            const sel = document.getElementById('preview-session-select');
+            const selWrap = document.getElementById('preview-session-select-wrap');
+            if (freshSessions.length > 1) {
+              sel.innerHTML = freshSessions.map(s =>
+                `<option value="${escHtml(s.id)}"${s.id === dp.selectedSessionId ? ' selected' : ''}>` +
+                `${escHtml(s.name)} (${s.current_epoch ?? 0} epochs)</option>`
+              ).join('');
+              selWrap.style.display = 'flex';
+            }
+            pvLoadSessionData(dp.selectedSessionId).catch(() => {});
+          }
+        }
+      } catch {}
+    }
+  } catch (e) {
+    if (result) result.innerHTML = `<span class="text-red-400">✗ ${escHtml(e.message)}</span>`;
+    toast(`Process failed: ${e.message}`, 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+    if (label) label.textContent = 'Process';
+  }
+}
+
+// ──────────────────────────────────────────────────────────────────
+//  EPOCHS MODAL
+// ──────────────────────────────────────────────────────────────────
+async function viewEpochs(sessionId, sessionName) {
+  const overlay = document.getElementById('modal-overlay');
+  const title   = document.getElementById('modal-title');
+  const body    = document.getElementById('modal-body');
+
+  title.textContent = `Epochs — ${sessionName}`;
+  body.innerHTML = `<div class="flex items-center justify-center py-10">${spinnerSvg(28)}</div>`;
+  overlay.classList.remove('hidden');
+
+  try {
+    const data = await apiFetch(`/sessions/${sessionId}/epochs`);
+    const epochs = Array.isArray(data) ? data : (data.epochs || []);
+
+    if (!epochs.length) {
+      body.innerHTML = `<p class="text-slate-500 text-center py-8">No epochs recorded for this session.</p>`;
+      return;
+    }
+
+    body.innerHTML = epochs.map(ep => renderEpochCard(ep)).join('');
+  } catch (e) {
+    body.innerHTML = `<div class="text-red-400 text-center py-8">Failed to load epochs: ${escHtml(e.message)}</div>`;
+  }
+}
+
+function renderEpochCard(ep) {
+  const entries = ep.entries || ep.ordered_entries || [];
+  const hashBefore = ep.state_hash_before || ep.hash_before;
+  const hashAfter  = ep.state_hash_after  || ep.hash_after || ep.state_hash;
+  const hashChanged = hashBefore && hashAfter && hashBefore !== hashAfter;
+
+  return `
+    <div class="rounded-xl border overflow-hidden" style="background:#080d1a;border-color:#1e2a45;">
+      <!-- Epoch header -->
+      <div class="px-4 py-3 flex items-center justify-between flex-wrap gap-2" style="background:#0d1420;">
+        <div class="flex items-center gap-3">
+          <span class="text-indigo-400 font-bold mono text-sm">#${ep.epoch_number ?? ep.number ?? ep.epoch ?? '?'}</span>
+          <div class="text-xs text-slate-500">
+            Frontier:
+            <span class="text-purple-400 mono">${ep.frontier_before ?? '—'}</span>
+            <span class="text-slate-600 mx-1">→</span>
+            <span class="text-purple-300 mono font-semibold">${ep.frontier_after ?? ep.frontier ?? '—'}</span>
+          </div>
+        </div>
+        <span class="badge ${hashChanged ? 'badge-yellow' : 'badge-green'}">${hashChanged ? 'state changed' : 'no change'}</span>
+      </div>
+
+      <!-- Hash diff -->
+      ${(hashBefore || hashAfter) ? `
+      <div class="px-4 py-2 grid grid-cols-2 gap-3 border-b" style="border-color:#1a2035;">
+        <div>
+          <p class="text-xs text-slate-600 mb-1">Hash Before</p>
+          ${renderHashPill(hashBefore)}
+        </div>
+        <div>
+          <p class="text-xs text-slate-600 mb-1">Hash After</p>
+          <span class="${hashChanged ? 'ring-1 ring-yellow-700/50 rounded' : ''}">${renderHashPill(hashAfter)}</span>
+        </div>
+      </div>` : ''}
+
+      <!-- Entries -->
+      ${entries.length ? `
+      <div class="px-4 py-3">
+        <p class="text-xs text-slate-600 uppercase tracking-widest mb-2">Entries (${entries.length})</p>
+        <div class="space-y-1.5">
+          ${entries.map((e, i) => `
+            <div class="flex items-center gap-3 rounded-lg px-3 py-2" style="background:#060a14;">
+              <span class="text-xs font-bold text-slate-600 mono w-5 shrink-0">${e.apply_index ?? i}</span>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  ${renderIdPill(e.id || e.entry_id)}
+                  ${e.username ? `<span class="text-xs text-slate-500">${escHtml(e.username)}</span>` : ''}
+                  ${e.seq != null ? `<span class="badge badge-gray">seq ${e.seq}</span>` : ''}
+                </div>
+                ${e.operation_request ? `
+                  <div class="mt-1.5">
+                    <pre class="text-xs mono rounded px-2 py-1.5 overflow-x-auto scrollbar-thin" style="background:#030508;line-height:1.4;">${highlightJson(e.operation_request)}</pre>
+                  </div>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>` : `<p class="text-slate-600 text-xs text-center py-4">No entries in this epoch</p>`}
+    </div>`;
+}
+
+// Close modal
+document.getElementById('modal-close').addEventListener('click', () => {
+  document.getElementById('modal-overlay').classList.add('hidden');
+});
+document.getElementById('modal-overlay').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('modal-overlay')) {
+    document.getElementById('modal-overlay').classList.add('hidden');
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') document.getElementById('modal-overlay').classList.add('hidden');
+});
+
+// ──────────────────────────────────────────────────────────────────
+//  CONVERGENCE
+// ──────────────────────────────────────────────────────────────────
+async function fetchConvergence() {
+  let docId = document.getElementById('convergence-doc-id')?.value?.trim();
+  if (!docId) {
+    // Try to detect from timelines
+    docId = state.firstDocumentId;
+    if (!docId && state.timelines.length) {
+      docId = state.timelines[0]?.document_id || state.timelines[0]?.id;
+    }
+  }
+
+  const content = document.getElementById('convergence-content');
+  const banner  = document.getElementById('convergence-banner');
+
+  if (!docId) {
+    content.innerHTML = `<div class="text-slate-600 text-sm text-center py-8">Could not detect document ID. Enter one above and click Refresh.</div>`;
+    banner.classList.add('hidden');
+    return;
+  }
+
+  content.innerHTML = `<div class="flex items-center justify-center py-8">${spinnerSvg(24)}</div>`;
+  banner.classList.add('hidden');
+
+  try {
+    const data = await apiFetch(`/documents/${docId}/convergence`);
+    state.convergence = data;
+    renderConvergence(data);
+  } catch (e) {
+    content.innerHTML = `<div class="text-red-400 text-sm text-center py-6">Failed: ${escHtml(e.message)}</div>`;
+  }
+}
+
+function renderConvergence(data) {
+  const banner  = document.getElementById('convergence-banner');
+  const icon    = document.getElementById('convergence-icon');
+  const status  = document.getElementById('convergence-status-text');
+  const sub     = document.getElementById('convergence-sub-text');
+  const content = document.getElementById('convergence-content');
+
+  const converged = data?.converged === true || data?.is_converged === true;
+  const sessions  = data?.sessions || data?.workers || [];
+
+  // Banner
+  banner.classList.remove('hidden');
+  if (converged) {
+    banner.style.cssText = 'background:#051a10;border:1px solid #166534;';
+    icon.textContent = '✅';
+    status.textContent = 'CONVERGED';
+    status.className = 'text-lg font-bold text-green-400';
+    sub.textContent = `All ${sessions.length} sessions agree on state`;
+    sub.className = 'text-sm text-green-600';
+  } else {
+    banner.style.cssText = 'background:#1a0d00;border:1px solid #78350f;';
+    icon.textContent = '⚠️';
+    status.textContent = 'NOT CONVERGED';
+    status.className = 'text-lg font-bold text-yellow-400';
+    sub.textContent = `Divergence detected across ${sessions.length} sessions`;
+    sub.className = 'text-sm text-yellow-600';
+  }
+
+  // Table
+  if (!sessions.length) {
+    content.innerHTML = `<p class="text-slate-600 text-sm text-center py-4">No sessions to compare</p>`;
+    return;
+  }
+
+  // Find the majority state_hash for highlighting
+  const hashCounts = {};
+  sessions.forEach(s => {
+    const h = s.state_hash || s.hash;
+    if (h) hashCounts[h] = (hashCounts[h] || 0) + 1;
+  });
+  const majorityHash = Object.entries(hashCounts).sort((a,b) => b[1]-a[1])[0]?.[0];
+
+  content.innerHTML = `
+    <div class="overflow-x-auto rounded-xl border border-slate-800">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-slate-800" style="background:#0a0f1a;">
+            <th class="text-left px-4 py-2.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">Session</th>
+            <th class="text-left px-4 py-2.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">Epoch</th>
+            <th class="text-left px-4 py-2.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">Frontier</th>
+            <th class="text-left px-4 py-2.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">State Hash</th>
+            <th class="text-left px-4 py-2.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">Match</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${sessions.map(s => {
+            const h = s.state_hash || s.hash;
+            const isMatch = h === majorityHash;
+            return `
+              <tr class="border-b border-slate-800/50 transition-colors ${isMatch ? 'converge-row-match' : 'converge-row-diff'}">
+                <td class="px-4 py-3">
+                  <div class="font-medium text-white text-sm">${escHtml(s.name || s.id || '—')}</div>
+                  <div class="text-xs text-slate-600 mt-0.5">${renderIdPill(s.id)}</div>
+                </td>
+                <td class="px-4 py-3 mono text-indigo-400 text-sm">${s.epoch ?? '—'}</td>
+                <td class="px-4 py-3 mono text-purple-400 text-sm">${s.applied_frontier ?? s.frontier ?? '—'}</td>
+                <td class="px-4 py-3">${renderHashPill(h)}</td>
+                <td class="px-4 py-3">
+                  ${isMatch
+                    ? `<span class="badge badge-green">✓ match</span>`
+                    : `<span class="badge badge-red">✗ diff</span>`}
+                </td>
+              </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    ${data?.document_state ? `
+      <div class="mt-4">
+        <p class="text-xs text-slate-500 uppercase tracking-widest mb-2">Document State</p>
+        <pre class="rounded-xl border border-slate-800 px-4 py-3 text-xs mono overflow-x-auto scrollbar-thin" style="background:#080d1a;line-height:1.6;">${highlightJson(data.document_state)}</pre>
+      </div>` : ''}
+  `;
+}
+
+// ──────────────────────────────────────────────────────────────────
+//  DOCUMENTS
+// ──────────────────────────────────────────────────────────────────
+async function fetchDocuments() {
+  try {
+    const data = await apiFetch('/documents');
+    state.documents = Array.isArray(data) ? data : [];
+    if (!state.firstDocumentId && state.documents.length) {
+      state.firstDocumentId = state.documents[0].id;
+    }
+    renderDocuments();
+  } catch (e) {
+    document.getElementById('documents-list').innerHTML =
+      `<div class="text-red-400 text-sm text-center py-6 col-span-3">Failed to load documents: ${escHtml(e.message)}</div>`;
+  }
+}
+
+function renderDocuments() {
+  const container = document.getElementById('documents-list');
+  if (!state.documents.length) {
+    container.innerHTML = `
+      <div class="col-span-3 text-center py-8 space-y-2">
+        <div class="text-2xl">📄</div>
+        <p class="text-slate-500 text-sm">No documents yet</p>
+        <p class="text-slate-600 text-xs">Click "New Document" to create your first Blue contract</p>
+      </div>`;
+    return;
+  }
+  container.innerHTML = state.documents.map(d => renderDocumentCard(d)).join('');
+}
+
+function renderDocumentCard(d) {
+  const inviteUrl = `${window.location.origin}/?doc=${d.id}`;
+  const sessionCount = parseInt(d.session_count) || 0;
+  return `
+    <div class="rounded-xl border border-slate-800 p-4 space-y-3 flex flex-col" style="background:#0d1120;">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-semibold text-white text-sm truncate">${escHtml(d.name)}</span>
+          </div>
+          <div class="text-xs text-slate-600 mt-0.5">ID: ${renderIdPill(d.id)}</div>
+        </div>
+        <span class="badge badge-blue shrink-0">${sessionCount} session${sessionCount !== 1 ? 's' : ''}</span>
+      </div>
+
+      <div class="flex-1"></div>
+
+      <!-- Invite link row -->
+      <div class="rounded-lg px-3 py-2 flex items-center gap-2" style="background:#080d1a;border:1px solid #1a2235;">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4a5a8a" stroke-width="2" class="shrink-0"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span class="text-xs text-slate-600 mono truncate flex-1">${window.location.host}/?doc=${shortId(d.id, 8)}…</span>
+      </div>
+
+      <div class="flex gap-2 flex-wrap">
+        <button class="btn-ghost btn-sm justify-center" onclick="copyInviteLink('${d.id}')">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy Invite Link
+        </button>
+        <button class="btn-ghost btn-sm justify-center" data-action="show-doc-preview" data-doc-id="${d.id}">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="pointer-events:none"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          View Epochs
+        </button>
+        <button class="btn-primary btn-sm justify-center" data-action="join" data-doc-id="${d.id}">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="pointer-events:none"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          Join
+        </button>
+      </div>
+    </div>`;
+}
+
+function copyInviteLink(docId) {
+  const url = `${window.location.origin}/?doc=${docId}`;
+  copyToClipboard(url);
+  toast('Invite link copied to clipboard!', 'success');
+}
+
+// ──────────────────────────────────────────────────────────────────
+//  CREATE DOCUMENT MODAL
+// ──────────────────────────────────────────────────────────────────
+function showCreateDocModal() {
+  document.getElementById('create-doc-name').value = '';
+  document.getElementById('create-doc-title').value = '';
+  document.getElementById('create-doc-error').classList.add('hidden');
+  document.getElementById('create-doc-overlay').classList.remove('hidden');
+  document.getElementById('create-doc-name').focus();
+}
+
+function hideCreateDocModal() {
+  document.getElementById('create-doc-overlay').classList.add('hidden');
+}
+
+async function submitCreateDoc() {
+  const name  = document.getElementById('create-doc-name').value.trim();
+  const title = document.getElementById('create-doc-title').value.trim();
+  const errEl = document.getElementById('create-doc-error');
+  const btn   = document.getElementById('create-doc-submit');
+  const label = document.getElementById('create-doc-submit-label');
+
+  errEl.classList.add('hidden');
+  if (!name) {
+    errEl.textContent = 'Document name is required.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  btn.disabled = true;
+  label.textContent = 'Creating…';
+  try {
+    const doc = await apiPost('/documents', { name, ...(title ? { initial_title: title } : {}) });
+    hideCreateDocModal();
+    toast(`Document "${doc.name}" created!`, 'success');
+    await fetchDocuments();
+
+    // Auto-copy invite link
+    const url = `${window.location.origin}/?doc=${doc.id}`;
+    copyToClipboard(url);
+    toast('Invite link copied — share it to collaborate', 'info');
+  } catch (e) {
+    errEl.textContent = e.message;
+    errEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    label.textContent = 'Create Document';
+  }
+}
+
+document.getElementById('create-doc-close').addEventListener('click', hideCreateDocModal);
+document.getElementById('create-doc-cancel').addEventListener('click', hideCreateDocModal);
+document.getElementById('create-doc-submit').addEventListener('click', submitCreateDoc);
+document.getElementById('create-doc-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('create-doc-overlay')) hideCreateDocModal();
+});
+document.getElementById('create-doc-name').addEventListener('keydown', e => {
+  if (e.key === 'Enter') submitCreateDoc();
+});
+
+// ──────────────────────────────────────────────────────────────────
+//  JOIN DOCUMENT MODAL
+// ──────────────────────────────────────────────────────────────────
+function showJoinModal(docId, docName) {
+  state.pendingJoinDocId = docId;
+  const doc  = state.documents.find(d => d.id === docId);
+  const name = docName || (doc && doc.name) || 'Unknown Document';
+  document.getElementById('join-doc-name').textContent = name;
+  document.getElementById('join-doc-id').textContent   = docId;
+  document.getElementById('join-username').value = '';
+  document.getElementById('join-doc-error').classList.add('hidden');
+  document.getElementById('join-doc-overlay').classList.remove('hidden');
+  document.getElementById('join-username').focus();
+}
+
+function hideJoinModal() {
+  document.getElementById('join-doc-overlay').classList.add('hidden');
+  // Remove ?doc= from URL without reload
+  const url = new URL(window.location);
+  url.searchParams.delete('doc');
+  window.history.replaceState({}, '', url);
+  state.pendingJoinDocId = null;
+}
+
+async function submitJoin() {
+  const docId    = state.pendingJoinDocId;
+  const username = document.getElementById('join-username').value.trim().toLowerCase();
+  const errEl    = document.getElementById('join-doc-error');
+  const btn      = document.getElementById('join-doc-submit');
+  const label    = document.getElementById('join-doc-submit-label');
+
+  errEl.classList.add('hidden');
+
+  if (!username) {
+    errEl.textContent = 'Please enter a username.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  if (!/^[a-z0-9_-]+$/.test(username)) {
+    errEl.textContent = 'Username must be lowercase letters, numbers, _ or - only.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  btn.disabled = true;
+  label.textContent = 'Joining…';
+  try {
+    const result = await apiPost(`/documents/${docId}/join`, { username });
+    hideJoinModal();
+
+    state.firstDocumentId = docId;
+    document.getElementById('convergence-doc-id').value = docId;
+    state.openTimeline = result.timeline_id;
+    await refreshAll();
+
+    const card = document.getElementById(`tl-card-${result.timeline_id}`);
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.style.outline = '2px solid #3b5bdb';
+      card.style.transition = 'outline 0.4s';
+      setTimeout(() => { card.style.outline = ''; }, 2500);
+    }
+
+    if (result.already_joined) {
+      toast(`Welcome back, ${username}! Your timeline is open below.`, 'info');
+    } else {
+      toast(`Joined as ${username}! Your timeline is open below — add an entry to begin.`, 'success');
+    }
+  } catch (e) {
+    errEl.textContent = e.message;
+    errEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    label.textContent = 'Join & Start Contributing';
+  }
+}
+
+document.getElementById('join-doc-cancel').addEventListener('click', hideJoinModal);
+document.getElementById('join-doc-submit').addEventListener('click', submitJoin);
+document.getElementById('join-doc-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('join-doc-overlay')) hideJoinModal();
+});
+document.getElementById('join-username').addEventListener('keydown', e => {
+  if (e.key === 'Enter') submitJoin();
+});
+
+// ──────────────────────────────────────────────────────────────────
+//  AUTO REFRESH + TOGGLE
+// ──────────────────────────────────────────────────────────────────
+function refreshAll() {
+  return Promise.all([
+    checkHealth(),
+    fetchDocuments(),
+    fetchTimelines(),
+    fetchSessions(),
+    fetchConvergence(),
+  ]).then(async () => {
+    const dp = state.docPreview;
+    const panel = document.getElementById('doc-preview-panel');
+    if (!dp.docId || !panel || panel.style.display === 'none') return;
+
+    // Re-fetch sessions so we always have fresh epoch counts
+    try {
+      const freshSessions = await apiFetch(`/documents/${dp.docId}/sessions`);
+      if (Array.isArray(freshSessions) && freshSessions.length > 0) {
+        dp.sessions = freshSessions;
+        if (dp.autoSelectLatest) {
+          // Switch to whichever session now has the most epochs
+          const best = freshSessions.reduce((b, s) =>
+            (s.current_epoch ?? 0) >= (b.current_epoch ?? 0) ? s : b);
+          dp.selectedSessionId = best.id;
+        }
+        // Update dropdown labels
+        const sel = document.getElementById('preview-session-select');
+        const selWrap = document.getElementById('preview-session-select-wrap');
+        if (freshSessions.length > 1) {
+          sel.innerHTML = freshSessions.map(s =>
+            `<option value="${escHtml(s.id)}"${s.id === dp.selectedSessionId ? ' selected' : ''}>` +
+            `${escHtml(s.name)} (${s.current_epoch ?? 0} epochs)</option>`
+          ).join('');
+          selWrap.style.display = 'flex';
+        }
+      }
+    } catch {}
+
+    if (dp.selectedSessionId) pvLoadSessionData(dp.selectedSessionId).catch(() => {});
+  });
+}
+
+function startAutoRefresh() {
+  if (state.refreshTimer) clearInterval(state.refreshTimer);
+  state.refreshTimer = setInterval(() => {
+    if (state.autoRefresh) refreshAll();
+  }, REFRESH_INTERVAL);
+}
+
+// Toggle UI wiring
+const toggleInput = document.getElementById('auto-refresh-toggle');
+const toggleTrack = document.getElementById('toggle-track');
+const toggleThumb = document.getElementById('toggle-thumb');
+
+function updateToggleUI() {
+  if (state.autoRefresh) {
+    toggleTrack.style.background = '#3b5bdb';
+    toggleThumb.style.transform = 'translateX(16px)';
+  } else {
+    toggleTrack.style.background = '#334155';
+    toggleThumb.style.transform = 'translateX(0)';
+  }
+}
+
+toggleInput.addEventListener('change', () => {
+  state.autoRefresh = toggleInput.checked;
+  updateToggleUI();
+  if (state.autoRefresh) toast('Auto-refresh enabled', 'info');
+  else toast('Auto-refresh paused', 'warn');
+});
+
+updateToggleUI();
+
+// ──────────────────────────────────────────────────────────────────
+//  BUTTON WIRING
+// ──────────────────────────────────────────────────────────────────
+document.getElementById('btn-seed').addEventListener('click', seedDatabase);
+document.getElementById('btn-new-doc').addEventListener('click', showCreateDocModal);
+document.getElementById('btn-new-doc-panel').addEventListener('click', showCreateDocModal);
+
+// ──────────────────────────────────────────────────────────────────
+//  DOCUMENT PREVIEW — diff engine (same logic as demo.html)
+// ──────────────────────────────────────────────────────────────────
+function pvStateToLines(state) {
+  if (!state) return ['(empty state)'];
+  const notes = state.notes ?? [];
+  const lines = [`title: ${state.title ?? ''}`, `counter: ${state.counter ?? 0}`];
+  if (notes.length === 0) lines.push('notes: []');
+  else { lines.push('notes:'); notes.forEach(n => lines.push(`  - ${n}`)); }
+  return lines;
+}
+
+function pvStateToYaml(docName, state) {
+  if (!state) return '(no state)';
+  const notes = state.notes ?? [];
+  const lines = [`name: ${docName || 'Document'}`, `title: ${state.title ?? ''}`, `counter: ${state.counter ?? 0}`];
+  if (notes.length === 0) lines.push('notes: []');
+  else { lines.push('notes:'); notes.forEach(n => lines.push(`  - ${n}`)); }
+  return lines.join('\n');
+}
+
+function pvEntryToYaml(hash, entry) {
+  if (!entry) return `hash: ${hash || '—'}\n(entry not in loaded timelines)`;
+  const op = entry.operation_request || {};
+  const lines = [
+    `type: Conversation/Timeline Entry`,
+    `channel: ${entry.channel_id || '—'}`,
+    `seq: ${entry.seq ?? '—'}`,
+    `message:`,
+    `  type: Conversation/Operation Request`,
+    `  operation: ${op.type || '—'}`,
+  ];
+  if      (op.type === 'increment') lines.push(`  request: ${op.amount ?? 0}`);
+  else if (op.type === 'add_note')  lines.push(`  text: ${op.text ?? ''}`);
+  else if (op.type === 'set_title') lines.push(`  title: ${op.title ?? ''}`);
+  lines.push(`hash: ${hash || '—'}`);
+  return lines.join('\n');
+}
+
+function pvDiffLCS(a, b) {
+  const m = a.length, n = b.length;
+  const dp = Array.from({ length: m + 1 }, () => new Int32Array(n + 1));
+  for (let i = 1; i <= m; i++)
+    for (let j = 1; j <= n; j++)
+      dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1] + 1 : Math.max(dp[i-1][j], dp[i][j-1]);
+  const edits = [];
+  let i = m, j = n;
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && a[i-1] === b[j-1]) {
+      edits.push({ type:'eq',  text: a[i-1] }); i--; j--;
+    } else if (j > 0 && (i === 0 || dp[i][j-1] >= dp[i-1][j])) {
+      edits.push({ type:'ins', text: b[j-1] }); j--;
+    } else {
+      edits.push({ type:'del', text: a[i-1] }); i--;
+    }
+  }
+  return edits.reverse();
+}
+
+function pvBuildDiff(a, b) {
+  const edits = pvDiffLCS(a, b);
+  let aLine = 0, bLine = 0;
+  const lines = edits.map(e => {
+    const row = { ...e };
+    if      (e.type === 'eq')  { row.aLine = ++aLine; row.bLine = ++bLine; }
+    else if (e.type === 'del') { row.aLine = ++aLine; }
+    else                       { row.bLine = ++bLine; }
+    return row;
+  });
+  const adds = lines.filter(l => l.type === 'ins').length;
+  const dels = lines.filter(l => l.type === 'del').length;
+  if (adds === 0 && dels === 0) return { adds: 0, dels: 0, hunks: [], lines };
+  const CONTEXT = 3;
+  const changed = lines.map((l, i) => l.type !== 'eq' ? i : -1).filter(i => i >= 0);
+  const regions = [];
+  for (const ci of changed) {
+    const s = Math.max(0, ci - CONTEXT);
+    const e = Math.min(lines.length - 1, ci + CONTEXT);
+    if (!regions.length || s > regions[regions.length-1].e + 1) {
+      regions.push({ s, e });
+    } else {
+      regions[regions.length-1].e = Math.max(regions[regions.length-1].e, e);
+    }
+  }
+  const hunks = regions.map(({ s, e }) => {
+    const slice = lines.slice(s, e + 1);
+    const fa = slice.find(l => l.aLine)?.aLine ?? 1;
+    const fb = slice.find(l => l.bLine)?.bLine ?? 1;
+    const ac = slice.filter(l => l.aLine).length;
+    const bc = slice.filter(l => l.bLine).length;
+    return { header: `@@ -${fa},${ac} +${fb},${bc} @@`, lines: slice };
+  });
+  return { adds, dels, hunks, lines };
+}
+
+function pvRenderDiffHtml(diffResult, showFull) {
+  if (diffResult.adds === 0 && diffResult.dels === 0) {
+    return `<div class="ydiff-empty">No state changes in this epoch</div>`;
+  }
+  const displayHunks = showFull
+    ? [{ header: null, lines: diffResult.lines }]
+    : diffResult.hunks;
+
+  let html = `<div class="ydiff"><div class="ydiff-bar">` +
+    `<span class="ydiff-stat ydiff-stat-add">+${diffResult.adds}</span>` +
+    `<span class="ydiff-stat ydiff-stat-del">&#x2212;${diffResult.dels}</span>` +
+    `<button class="ydiff-toggle" data-action="preview-toggle-diff">${showFull ? 'Show diff only' : 'Show whole document'}</button>` +
+    `</div><pre>`;
+
+  for (const hunk of displayHunks) {
+    html += `<div class="ydiff-hunk">`;
+    if (hunk.header) html += `<div class="ydiff-head">${escHtml(hunk.header)}</div>`;
+    for (const line of hunk.lines) {
+      const cls  = line.type === 'ins' ? 'ydiff-line-add' : line.type === 'del' ? 'ydiff-line-del' : 'ydiff-line-eq';
+      const sign = line.type === 'ins' ? '+' : line.type === 'del' ? '&#x2212;' : '&nbsp;';
+      const aL   = line.aLine ? String(line.aLine) : '';
+      const bL   = line.bLine ? String(line.bLine) : '';
+      html += `<div class="ydiff-line ${cls}">` +
+        `<span class="ydiff-lno">${escHtml(aL)}</span>` +
+        `<span class="ydiff-lno">${escHtml(bL)}</span>` +
+        `<span class="ydiff-sign">${sign}</span>` +
+        `<span class="ydiff-text">${escHtml(line.text)}</span>` +
+        `</div>`;
+    }
+    html += `</div>`;
+  }
+  html += `</pre></div>`;
+  return html;
+}
+
+function pvEpochOpLabel(epoch) {
+  const hashes = epoch.ordered_entry_hashes || [];
+  if (!hashes.length) return 'no-op';
+  const first = state.docPreview.entryMap[hashes[0]];
+  if (!first) return '?';
+  const op = first.operation_request || {};
+  if (op.type === 'increment') return op.amount < 0 ? 'decrement' : 'increment';
+  if (op.type === 'add_note')  return 'add_note';
+  if (op.type === 'set_title') return 'set_title';
+  if (op.type === 'noop')      return 'noop';
+  return op.type || '?';
+}
+
+// ──────────────────────────────────────────────────────────────────
+//  DOCUMENT PREVIEW — open / render
+// ──────────────────────────────────────────────────────────────────
+async function openDocPreview(docId) {
+  const dp = state.docPreview;
+  dp.loading = true;
+  dp.docId = docId;
+  dp.selectedEpochKey = null;
+  dp.diffShowFull = false;
+  dp.docStateMode = 'yaml';
+
+  const panel = document.getElementById('doc-preview-panel');
+  panel.style.display = '';
+  document.getElementById('preview-loading').style.display = 'flex';
+  document.getElementById('preview-content').style.display = 'none';
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  try {
+    const [doc, sessions] = await Promise.all([
+      apiFetch(`/documents/${docId}`),
+      apiFetch(`/documents/${docId}/sessions`),
+    ]);
+
+    dp.docName     = doc.name;
+    dp.initialState = doc.initial_state;
+    dp.sessions    = Array.isArray(sessions) ? sessions : [];
+
+    // Default to the session with the most epochs (highest current_epoch)
+    const bestSession = dp.sessions.reduce((best, s) =>
+      (s.current_epoch ?? 0) >= (best?.current_epoch ?? 0) ? s : best, dp.sessions[0] || null);
+    dp.selectedSessionId = bestSession?.id || null;
+
+    document.getElementById('preview-doc-name').textContent = doc.name;
+
+    // Populate session selector
+    const selWrap = document.getElementById('preview-session-select-wrap');
+    const sel = document.getElementById('preview-session-select');
+    if (dp.sessions.length > 1) {
+      sel.innerHTML = dp.sessions.map(s =>
+        `<option value="${escHtml(s.id)}"${s.id === dp.selectedSessionId ? ' selected' : ''}>` +
+        `${escHtml(s.name)} (${s.current_epoch ?? 0} epochs)</option>`
+      ).join('');
+      selWrap.style.display = 'flex';
+    } else {
+      selWrap.style.display = 'none';
+    }
+
+    if (!dp.selectedSessionId) {
+      document.getElementById('preview-loading').style.display = 'none';
+      document.getElementById('preview-content').style.display = 'grid';
+      document.getElementById('preview-epoch-list').innerHTML = '';
+      document.getElementById('preview-epoch-detail').innerHTML =
+        `<div class="flex items-center justify-center h-32 text-xs text-center px-6" style="color:#1a2e45;">No sessions yet — join or create a session to start processing</div>`;
+      return;
+    }
+
+    await pvLoadSessionData(dp.selectedSessionId);
+  } catch (e) {
+    document.getElementById('preview-loading').style.display = 'none';
+    document.getElementById('preview-content').style.display = 'grid';
+    document.getElementById('preview-epoch-detail').innerHTML =
+      `<div class="p-4 text-xs text-red-400">Failed to load: ${escHtml(e.message)}</div>`;
+  } finally {
+    dp.loading = false;
+  }
+}
+
+async function pvLoadSessionData(sessionId) {
+  const dp = state.docPreview;
+  dp.selectedSessionId = sessionId;
+
+  const [epochsRaw] = await Promise.all([
+    apiFetch(`/sessions/${sessionId}/epochs`),
+  ]);
+
+  dp.epochs = Array.isArray(epochsRaw) ? [...epochsRaw].reverse() : [];
+
+  // Build entryMap from timelines already loaded for this document
+  const em = {};
+  for (const tl of state.timelines) {
+    if (tl.document_id !== dp.docId) continue;
+    for (const e of (tl.entries || [])) {
+      em[e.entry_hash] = { channel_id: e.channel_id, operation_request: e.operation_request, seq: e.seq };
+    }
+  }
+
+  // If state.timelines don't have entries (they usually do from fetchTimelines),
+  // fall back to fetching each timeline individually using doc channels
+  if (Object.keys(em).length === 0) {
+    try {
+      const doc = await apiFetch(`/documents/${dp.docId}`);
+      const timelineFetches = (doc.channels || []).map(ch => apiFetch(`/timelines/${ch.timeline_id}`));
+      const tls = await Promise.all(timelineFetches);
+      for (const tl of tls) {
+        for (const e of (tl.entries || [])) {
+          em[e.entry_hash] = { channel_id: e.channel_id, operation_request: e.operation_request, seq: e.seq };
+        }
+      }
+    } catch {}
+  }
+  dp.entryMap = em;
+
+  if (dp.autoSelectLatest && dp.epochs.length > 0) {
+    // Always jump to the most recent epoch when tracking is on
+    dp.selectedEpochKey = String(dp.epochs[dp.epochs.length - 1].epoch);
+  } else if (dp.selectedEpochKey === null) {
+    // First open with no preference: pick latest if available, else initial state
+    dp.selectedEpochKey = dp.epochs.length > 0
+      ? String(dp.epochs[dp.epochs.length - 1].epoch)
+      : '__init__';
+  }
+
+  document.getElementById('preview-loading').style.display = 'none';
+  document.getElementById('preview-content').style.display = 'grid';
+  pvRenderEpochList();
+  pvRenderEpochDetail();
+
+  const count = dp.epochs.length;
+  document.getElementById('preview-epochs-count').textContent = `${count} epoch${count !== 1 ? 's' : ''}`;
+}
+
+function pvRenderEpochList() {
+  const dp = state.docPreview;
+  const col = document.getElementById('preview-epoch-list');
+  if (!col) return;
+
+  // Latest epoch at top, initial state (#0) at bottom
+  const items = [
+    ...[...dp.epochs].reverse().map(ep => ({ key: String(ep.epoch), num: `#${ep.epoch}`, label: pvEpochOpLabel(ep) })),
+    { key: '__init__', num: '#0', label: 'initial state' },
+  ];
+
+  col.innerHTML = items.map(({ key, num, label }) => {
+    const active = dp.selectedEpochKey === key ? 'active' : '';
+    return `<div class="epoch-item ${active}" data-action="select-preview-epoch" data-epoch-key="${escHtml(key)}">` +
+      `<span class="epoch-num">${escHtml(num)}</span>` +
+      `<span class="epoch-label">${escHtml(label)}</span>` +
+      `</div>`;
+  }).join('');
+}
+
+function pvRenderEpochDetail() {
+  const dp = state.docPreview;
+  const col = document.getElementById('preview-epoch-detail');
+  if (!col) return;
+
+  if (dp.selectedEpochKey === null) {
+    col.innerHTML = `<div class="flex items-center justify-center h-32 text-xs px-6 text-center" style="color:#1a2e45;">← Select an epoch to inspect its changes</div>`;
+    return;
+  }
+
+  let beforeState, afterState, epochObj, firstHash, firstEntry, entryCount;
+
+  if (dp.selectedEpochKey === '__init__') {
+    beforeState = null;
+    afterState  = dp.initialState;
+    epochObj    = null;
+    firstHash   = null;
+    firstEntry  = null;
+    entryCount  = 0;
+  } else {
+    const epNum = parseInt(dp.selectedEpochKey, 10);
+    epochObj    = dp.epochs.find(ep => ep.epoch === epNum);
+    if (!epochObj) { col.innerHTML = `<div class="p-4 text-xs text-slate-700">Epoch not found</div>`; return; }
+    const prevEp = dp.epochs.find(ep => ep.epoch === epNum - 1);
+    beforeState  = prevEp ? prevEp.state_snapshot : dp.initialState;
+    afterState   = epochObj.state_snapshot;
+    entryCount   = (epochObj.ordered_entry_hashes || []).length;
+    firstHash    = (epochObj.ordered_entry_hashes || [])[0] || null;
+    firstEntry   = firstHash ? dp.entryMap[firstHash] : null;
+  }
+
+  const diffResult = pvBuildDiff(pvStateToLines(beforeState), pvStateToLines(afterState));
+  const epLabel    = dp.selectedEpochKey === '__init__' ? '#0' : `#${dp.selectedEpochKey}`;
+  const channel    = firstEntry?.channel_id || '—';
+  const opReq      = firstEntry?.operation_request || null;
+  const opLabel    = opReq ? (opReq.type === 'increment' ? (opReq.amount < 0 ? 'decrement' : 'increment') : opReq.type) : '—';
+  const hashBefore = epochObj?.state_hash_before || '—';
+  const hashAfter  = epochObj?.state_hash_after  || '—';
+
+  const docContent = dp.docStateMode === 'yaml'
+    ? pvStateToYaml(dp.docName, afterState)
+    : JSON.stringify(afterState, null, 2);
+  const entryYaml = pvEntryToYaml(firstHash, firstEntry);
+
+  const sectionHead = (label, extra = '') =>
+    `<div class="px-4 pt-3 pb-1.5 flex items-center gap-2 flex-wrap" style="border-bottom:1px solid #0c1525;">` +
+    `<p class="section-title mb-0" style="margin-bottom:0;">${label}</p>${extra}</div>`;
+
+  col.innerHTML =
+    // Meta row
+    `<div class="px-4 pt-4 pb-3" style="border-bottom:1px solid #0c1525;">
+      <div class="flex items-center gap-3 flex-wrap mb-2">
+        <div class="flex items-center gap-1.5"><span class="section-title mb-0" style="margin-bottom:0;">Epoch</span><span class="text-sm font-bold text-white mono">${escHtml(epLabel)}</span></div>
+        ${epochObj ? `<div class="flex items-center gap-1.5"><span class="section-title mb-0" style="margin-bottom:0;">Channel</span><code class="hash-pill" style="color:#93c5fd;">${escHtml(channel)}</code></div>
+        <div class="flex items-center gap-1.5"><span class="section-title mb-0" style="margin-bottom:0;">Operation</span><code class="hash-pill" style="color:#6ee7b7;">${escHtml(opLabel)}</code></div>` : ''}
+      </div>
+      ${epochObj ? `<div class="flex items-center gap-2 text-xs flex-wrap">
+        <span class="section-title mb-0" style="margin-bottom:0;">Before</span><code class="hash-pill">${escHtml(hashBefore.slice(0,8))}&#x2026;</code>
+        <span style="color:#2d4068;">&#x2192;</span>
+        <span class="section-title mb-0" style="margin-bottom:0;">After</span><code class="hash-pill">${escHtml(hashAfter.slice(0,8))}&#x2026;</code>
+        ${entryCount > 1 ? `<span class="text-xs text-slate-700">&nbsp;&#xB7;&nbsp;${entryCount} entries</span>` : ''}
+      </div>` : `<p class="text-xs" style="color:#1e3a55;">Snapshot before any processing — initial document state</p>`}
+    </div>` +
+
+    // Diff
+    `<div style="border-bottom:1px solid #0c1525;">
+      ${sectionHead('Diff (before &#x2192; after)')}
+      <div id="preview-diff-view">${pvRenderDiffHtml(diffResult, dp.diffShowFull)}</div>
+    </div>` +
+
+    // Current document state
+    `<div style="border-bottom:1px solid #0c1525;">
+      ${sectionHead('Current document state',
+        `<div class="flex items-center gap-1 ml-auto">` +
+        `<button class="ydiff-toggle" data-action="preview-doc-mode" data-mode="yaml" style="${dp.docStateMode==='yaml'?'border-color:#3b5bdb;color:#60a5fa;':''}">YAML</button>` +
+        `<button class="ydiff-toggle" data-action="preview-doc-mode" data-mode="json" style="${dp.docStateMode==='json'?'border-color:#3b5bdb;color:#60a5fa;':''}">JSON</button>` +
+        `<button class="ydiff-toggle" data-action="preview-copy-doc">Copy</button>` +
+        `</div>`
+      )}
+      ${hashAfter !== '—' ? `<p class="px-4 pt-1 pb-0.5 text-xs mono" style="color:#203050;">BlueId: <span style="color:#2d4068;">${escHtml(hashAfter)}</span></p>` : ''}
+      <div class="scrollbar-thin px-4 py-2" style="max-height:200px;overflow-y:auto;overflow-x:auto;">
+        <pre style="margin:0;font-family:'Fira Code','JetBrains Mono',monospace;font-size:.73rem;color:#475569;line-height:1.7;">${escHtml(docContent)}</pre>
+      </div>
+    </div>` +
+
+    // Input entry
+    (epochObj && firstHash
+      ? `<div>
+          ${sectionHead(
+            `Input entr${entryCount !== 1 ? `ies (${entryCount})` : 'y'}`,
+            `<button class="ydiff-toggle ml-auto" data-action="preview-copy-entry">Copy</button>`
+          )}
+          ${firstHash ? `<p class="px-4 pt-1 pb-0.5 text-xs mono" style="color:#203050;">Entry hash: <span style="color:#2d4068;">${escHtml(firstHash)}</span></p>` : ''}
+          <div class="scrollbar-thin px-4 py-2" style="max-height:180px;overflow-y:auto;overflow-x:auto;">
+            <pre style="margin:0;font-family:'Fira Code','JetBrains Mono',monospace;font-size:.73rem;color:#475569;line-height:1.7;">${escHtml(entryYaml)}</pre>
+            ${entryCount > 1 ? `<p class="text-xs mt-2" style="color:#2d4068;">+${entryCount - 1} more entr${entryCount - 1 === 1 ? 'y' : 'ies'} in this epoch</p>` : ''}
+          </div>
+        </div>`
+      : `<div class="px-4 py-3 text-xs" style="color:#1a2e45;font-style:italic;">No timeline entries in this epoch</div>`);
+}
+
+// Delegated listeners for dynamically rendered buttons
+document.addEventListener('click', function(e) {
+  const joinBtn    = e.target.closest('[data-action="join"]');
+  if (joinBtn)    { showJoinModal(joinBtn.dataset.docId); return; }
+
+  const appendBtn  = e.target.closest('[data-action="append"]');
+  if (appendBtn)  { appendEntry(appendBtn.dataset.timelineId); return; }
+
+  const toggleBtn  = e.target.closest('[data-action="toggle-append"]');
+  if (toggleBtn)  { toggleAppendForm(toggleBtn.dataset.timelineId); return; }
+
+  const setOpBtn   = e.target.closest('[data-action="set-op"]');
+  if (setOpBtn)   { setOp(setOpBtn.dataset.timelineId, setOpBtn.dataset.value); return; }
+
+  // Document preview panel actions
+  const previewBtn = e.target.closest('[data-action="show-doc-preview"]');
+  if (previewBtn) { openDocPreview(previewBtn.dataset.docId); return; }
+
+  const closePreviewBtn = e.target.closest('[data-action="close-doc-preview"]');
+  if (closePreviewBtn) {
+    document.getElementById('doc-preview-panel').style.display = 'none';
+    state.docPreview.docId = null;
+    return;
+  }
+
+  const selectEpochBtn = e.target.closest('[data-action="select-preview-epoch"]');
+  if (selectEpochBtn) {
+    state.docPreview.selectedEpochKey = selectEpochBtn.dataset.epochKey;
+    state.docPreview.diffShowFull = false;
+    pvRenderEpochList();
+    pvRenderEpochDetail();
+    return;
+  }
+
+  const toggleDiffBtn = e.target.closest('[data-action="preview-toggle-diff"]');
+  if (toggleDiffBtn) {
+    state.docPreview.diffShowFull = !state.docPreview.diffShowFull;
+    const dp = state.docPreview;
+    let beforeState, afterState;
+    if (dp.selectedEpochKey === '__init__') {
+      beforeState = null; afterState = dp.initialState;
+    } else {
+      const epNum = parseInt(dp.selectedEpochKey, 10);
+      const epochObj = dp.epochs.find(ep => ep.epoch === epNum);
+      const prevEp   = dp.epochs.find(ep => ep.epoch === epNum - 1);
+      beforeState = prevEp ? prevEp.state_snapshot : dp.initialState;
+      afterState  = epochObj?.state_snapshot;
+    }
+    const diffResult = pvBuildDiff(pvStateToLines(beforeState), pvStateToLines(afterState));
+    const diffView = document.getElementById('preview-diff-view');
+    if (diffView) diffView.innerHTML = pvRenderDiffHtml(diffResult, dp.diffShowFull);
+    return;
+  }
+
+  const docModeBtn = e.target.closest('[data-action="preview-doc-mode"]');
+  if (docModeBtn) {
+    state.docPreview.docStateMode = docModeBtn.dataset.mode;
+    pvRenderEpochDetail();
+    return;
+  }
+
+  const copyDocBtn = e.target.closest('[data-action="preview-copy-doc"]');
+  if (copyDocBtn) {
+    const dp = state.docPreview;
+    const epochObj = dp.selectedEpochKey === '__init__' ? null : dp.epochs.find(ep => ep.epoch === parseInt(dp.selectedEpochKey, 10));
+    const s = epochObj ? epochObj.state_snapshot : dp.initialState;
+    const text = dp.docStateMode === 'yaml' ? pvStateToYaml(dp.docName, s) : JSON.stringify(s, null, 2);
+    copyToClipboard(text);
+    return;
+  }
+
+  const copyEntryBtn = e.target.closest('[data-action="preview-copy-entry"]');
+  if (copyEntryBtn) {
+    const dp = state.docPreview;
+    const epNum = parseInt(dp.selectedEpochKey, 10);
+    const epochObj = dp.epochs.find(ep => ep.epoch === epNum);
+    const firstHash = (epochObj?.ordered_entry_hashes || [])[0] || null;
+    const firstEntry = firstHash ? dp.entryMap[firstHash] : null;
+    copyToClipboard(pvEntryToYaml(firstHash, firstEntry));
+    return;
+  }
+});
+
+document.getElementById('btn-refresh-documents').addEventListener('click', async () => {
+  const btn = document.getElementById('btn-refresh-documents');
+  btn.disabled = true;
+  await fetchDocuments();
+  btn.disabled = false;
+});
+
+document.getElementById('btn-refresh-timelines').addEventListener('click', async () => {
+  const btn = document.getElementById('btn-refresh-timelines');
+  btn.disabled = true;
+  await fetchTimelines();
+  btn.disabled = false;
+});
+
+document.getElementById('btn-refresh-sessions').addEventListener('click', async () => {
+  const btn = document.getElementById('btn-refresh-sessions');
+  btn.disabled = true;
+  await fetchSessions();
+  btn.disabled = false;
+});
+
+document.getElementById('btn-refresh-convergence').addEventListener('click', fetchConvergence);
+
+document.getElementById('preview-session-select').addEventListener('change', function() {
+  const dp = state.docPreview;
+  dp.selectedEpochKey = null;
+  dp.diffShowFull = false;
+  pvLoadSessionData(this.value).catch(() => {});
+});
+
+document.getElementById('preview-auto-select').addEventListener('change', function() {
+  state.docPreview.autoSelectLatest = this.checked;
+  if (this.checked && state.docPreview.selectedSessionId) {
+    const panel = document.getElementById('doc-preview-panel');
+    if (panel && panel.style.display !== 'none') {
+      pvLoadSessionData(state.docPreview.selectedSessionId).catch(() => {});
+    }
+  }
+});
+
+// ──────────────────────────────────────────────────────────────────
+//  INIT
+// ──────────────────────────────────────────────────────────────────
+(async function init() {
+  // Check for invite link: ?doc=<documentId>
+  const params = new URLSearchParams(window.location.search);
+  const inviteDocId = params.get('doc');
+
+  await refreshAll();
+  startAutoRefresh();
+
+  if (inviteDocId) {
+    try {
+      const doc = await apiFetch(`/documents/${inviteDocId}`);
+      showJoinModal(inviteDocId, doc.name);
+    } catch {
+      toast('Invite link is invalid or the document no longer exists.', 'error');
+      const url = new URL(window.location);
+      url.searchParams.delete('doc');
+      window.history.replaceState({}, '', url);
+    }
+  }
+})();
+</script>
+</body>
+</html>

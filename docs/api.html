@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>API Reference — Blue Document Processor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <a href="index.html" class="topbar-brand">
+    <span class="dot"></span>
+    Blue Document Processor
+  </a>
+  <nav class="topbar-links">
+    <a href="index.html">Overview</a>
+    <a href="how-to.html">How-To Guide</a>
+    <a href="api.html" class="active">API Reference</a>
+  </nav>
+</header>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-group">
+      <p class="sidebar-group-label">Documents</p>
+      <a href="#post-documents">POST /documents</a>
+      <a href="#post-documents-join">POST /documents/:id/join</a>
+      <a href="#get-documents-convergence">GET /documents/:id/convergence</a>
+      <a href="#post-documents-sessions">POST /documents/:id/sessions</a>
+      <a href="#get-documents-sessions">GET /documents/:id/sessions</a>
+    </div>
+    <div class="sidebar-group">
+      <p class="sidebar-group-label">Timelines</p>
+      <a href="#get-timelines">GET /timelines</a>
+      <a href="#get-timelines-id">GET /timelines/:id</a>
+      <a href="#post-timelines-entries">POST /timelines/:id/entries</a>
+    </div>
+    <div class="sidebar-group">
+      <p class="sidebar-group-label">Sessions</p>
+      <a href="#get-sessions-id">GET /sessions/:id</a>
+      <a href="#post-sessions-process">POST /sessions/:id/process</a>
+      <a href="#get-sessions-epochs">GET /sessions/:id/epochs</a>
+      <a href="#get-sessions-epoch">GET /sessions/:id/epochs/:epoch</a>
+    </div>
+    <div class="sidebar-group">
+      <p class="sidebar-group-label">Utilities</p>
+      <a href="#get-health">GET /health</a>
+      <a href="#get-diagnostics">GET /diagnostics</a>
+      <a href="#post-seed">POST /seed</a>
+      <a href="#get-demo">GET /demo</a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <article class="content">
+
+      <h1>API Reference</h1>
+      <p class="lead">
+        All endpoints are served from the Fastify server (default
+        <code>http://localhost:3000</code>). Requests and responses use
+        <code>Content-Type: application/json</code>.
+      </p>
+
+      <!-- ════════════════════ DOCUMENTS ════════════════════ -->
+      <h2>Documents</h2>
+
+      <!-- POST /documents -->
+      <h3 id="post-documents">
+        <span class="badge badge-post">POST</span>
+        /documents
+      </h3>
+      <p>Create a new Blue document with an empty initial state.</p>
+
+      <h4>Request body</h4>
+      <pre><code class="language-json">{
+  "name":          "My Contract",
+  "initial_title": "Untitled"    // optional, default ""
+}</code><span class="lang-badge">json</span></pre>
+
+      <h4>Response <code>201 Created</code></h4>
+      <pre><code class="language-json">{
+  "id":   "d9e1…",
+  "name": "My Contract"
+}</code><span class="lang-badge">json</span></pre>
+
+      <hr style="border-color:var(--border);margin:32px 0;" />
+
+      <!-- POST /documents/:id/join -->
+      <h3 id="post-documents-join">
+        <span class="badge badge-post">POST</span>
+        /documents/:documentId/join
+      </h3>
+      <p>
+        Join a document as a collaborator. Creates (or reuses) a user account,
+        allocates a dedicated timeline and channel binding, and returns a session.
+        Safe to call multiple times with the same username — joining again returns
+        the existing resources with <code>already_joined: true</code>.
+      </p>
+
+      <h4>Request body</h4>
+      <pre><code class="language-json">{
+  "username": "alice"
+}</code><span class="lang-badge">json</span></pre>
+
+      <h4>Response <code>200 OK</code></h4>
+      <pre><code class="language-json">{
+  "timeline_id":   "t1a2…",
+  "channel_id":    "alice-channel",
+  "session_id":    "s3b4…",
+  "already_joined": false,
+  "user":    { "id": "u1…", "username": "alice" },
+  "session": { "id": "s3b4…", "name": "alice-session", "status": "idle" }
+}</code><span class="lang-badge">json</span></pre>
+
+      <hr style="border-color:var(--border);margin:32px 0;" />
+
+      <!-- GET /documents/:id/convergence -->
+      <h3 id="get-documents-convergence">
+        <span class="badge badge-get">GET</span>
+        /documents/:documentId/convergence
+      </h3>
+      <p>
+        Compare state hashes across all sessions for a document. Returns
+        <code>converged: true</code> when every session reports the same
+        <code>state_hash</code>.
+      </p>
+
+      <h4>Response <code>200 OK</code></h4>
+      <pre><code class="language-json">{
+  "document_id": "d9e1…",
+  "converged":   true,
+  "sessions": [
+    { "id": "s1…", "name": "alice-session", "state_hash": "0185…", "current_epoch": 3 },
+    { "id": "s2…", "name": "bob-session",   "state_hash": "0185…", "current_epoch": 3 }
+  ]
+}</code><span class="lang-badge">json</span></pre>
+
+      <hr style="border-color:var(--border);margin:32px 0;" />
+
+      <!-- POST /documents/:id/sessions -->
+      <h3 id="post-documents-sessions">
+        <span class="badge badge-post">POST</span>
+        /documents/:documentId/sessions
+      </h3>
+      <p>
+        Create an additional independent session for a document — useful for
+        testing convergence across multiple replay workers.
+      </p>
+
+      <h4>Request body</h4>
+      <pre><code class="language-json">{
+  "name": "observer-session"
+}</code><span class="lang-badge">json</span></pre>
+
+      <h4>Response <code>201 Created</code></h4>
+      <pre><code class="language-json">{
+  "id":     "s5c6…",
+  "name":   "observer-session",
+  "status": "idle"
+}</code><span class="lang-badge">json</span></pre>
+
+      <hr style="border-color:var(--border);margin:32px 0;" />
+
+      <!-- GET /documents/:id/sessions -->
+      <h3 id="get-documents-sessions">
+        <span class="badge badge-get">GET</span>
+        /documents/:documentId/sessions
+      </h3>
+      <p>List all sessions for a document ordered by name.</p>
+
+      <h4>Response <code>200 OK</code></h4>
+      <pre><code class="language-json">[
+  {
+    "id":               "s1…",
+    "name":             "alice-session",
+    "status":           "active",
+    "current_epoch":    4,
+    "applied_frontier": { "t1a2…": 3, "t3b4…": 6 },
+    "state_hash":       "0185ed739b…",
+    "updated_at":       "2025-01-15T10:23:00Z"
+  }
+]</code><span class="lang-badge">json</span></pre>
+
+      <!-- ════════════════════ TIMELINES ════════════════════ -->
+      <h2>Timelines</h2>
+
+      <!-- GET /timelines -->
+      <h3 id="get-timelines">
+        <span class="badge badge-get">GET</span>
+        /timelines
+      </h3>
+      <p>
+        List all timelines with metadata. Each timeline includes its
+        <code>document_id</code> and <code>document_channels</code> array so the
+        dashboard can populate channel dropdowns without extra requests.
+      </p>
+
+      <h4>Response <code>200 OK</code></h4>
+      <pre><code class="language-json">[
+  {
+    "id":       "t1a2…",
+    "name":     "alice-main",
+    "owner":    "alice",
+    "head_seq": 3,
+    "entry_count": 4,
+    "document_id": "d9e1…",
+    "document_channels": [
+      { "id": "alice-channel", "name": "alice-channel" }
+    ]
+  }
+]</code><span class="lang-badge">json</span></pre>
+
+      <hr style="border-color:var(--border);margin:32px 0;" />
+
+      <!-- GET /timelines/:id -->
+      <h3 id="get-timelines-id">
+        <span class="badge badge-get">GET</span>
+        /timelines/:timelineId
+      </h3>
+      <p>Get a single timeline with its full, ordered entry list.</p>
+
+      <h4>Response <code>200 OK</code></h4>
+      <pre><code class="language-json">{
+  "id":    "t1a2…",
+  "name":  "alice-main",
+  "owner": "alice",
+  "entries": [
+    {
+      "seq":               0,
+      "entry_hash":        "a1b2c3…",
+      "channel_id":        "alice-channel",
+      "operation_request": { "type": "set_title", "title": "My Contract" },
+      "dependencies":      {},
+      "created_at":        "2025-01-15T10:00:00Z"
+    }
+  ]
+}</code><span class="lang-badge">json</span></pre>
+
+      <hr style="border-color:var(--border);margin:32px 0;" />
+
+      <!-- POST /timelines/:id/entries -->
+      <h3 id="post-timelines-entries">
+        <span class="badge badge-post">POST</span>
+        /timelines/:timelineId/entries
+      </h3>
+      <p>
+        Append a new entry to a timeline. The <code>username</code> must match the
+        timeline's owner — mismatches return <code>403 Forbidden</code>.
+      </p>
+
+      <h4>Request body</h4>
+      <pre><code class="language-json">{
+  "username":          "alice",
+  "channel_id":        "alice-channel",
+  "operation_request": { "type": "append_note", "note": "Looks good" },
+  "dependencies": {
+    "observed_heads": { "t3b4…": 2 }   // optional: causal link to bob's seq 2
+  }
+}</code><span class="lang-badge">json</span></pre>
+
+      <h4>Response <code>201 Created</code></h4>
+      <pre><code class="language-json">{
+  "seq":        4,
+  "entry_hash": "d4e5f6…",
+  "created_at": "2025-01-15T10:25:00Z"
+}</code><span class="lang-badge">json</span></pre>
+
+      <h4>Error responses</h4>
+      <table>
+        <thead><tr><th>Status</th><th>Reason</th></tr></thead>
+        <tbody>
+          <tr><td><code>403</code></td><td>Username does not match the timeline owner.</td></tr>
+          <tr><td><code>404</code></td><td>Timeline not found.</td></tr>
+          <tr><td><code>400</code></td><td>Invalid <code>operation_request</code> structure.</td></tr>
+        </tbody>
+      </table>
+
+      <!-- ════════════════════ SESSIONS ════════════════════ -->
+      <h2>Sessions</h2>
+
+      <!-- GET /sessions/:id -->
+      <h3 id="get-sessions-id">
+        <span class="badge badge-get">GET</span>
+        /sessions/:sessionId
+      </h3>
+      <p>Get the current state of a session.</p>
+
+      <h4>Response <code>200 OK</code></h4>
+      <pre><code class="language-json">{
+  "id":               "s1…",
+  "name":             "alice-session",
+  "status":           "active",
+  "current_epoch":    4,
+  "applied_frontier": { "t1a2…": 3, "t3b4…": 6 },
+  "state_hash":       "0185ed739b…",
+  "state_snapshot":   { "title": "My Contract", "counter": 5, "notes": ["…"] },
+  "version":          8,
+  "last_error":       null,
+  "updated_at":       "2025-01-15T10:25:00Z"
+}</code><span class="lang-badge">json</span></pre>
+
+      <hr style="border-color:var(--border);margin:32px 0;" />
+
+      <!-- POST /sessions/:id/process -->
+      <h3 id="post-sessions-process">
+        <span class="badge badge-post">POST</span>
+        /sessions/:sessionId/process
+      </h3>
+      <p>
+        Process one epoch. Reads all pending timeline entries since the last frontier,
+        applies deterministic causal ordering, applies operations to the state snapshot,
+        and commits a new epoch. Returns <code>type: "idle"</code> if there is nothing
+        new to process.
+      </p>
+
+      <div class="callout info">
+        <span class="callout-icon">ℹ️</span>
+        <div class="callout-body">
+          On the dashboard, this endpoint is called automatically after every
+          <code>POST /timelines/:id/entries</code> for all sessions belonging to the
+          same document.
+        </div>
+      </div>
+
+      <h4>Request body</h4>
+      <pre><code class="language-json">{}</code><span class="lang-badge">json</span></pre>
+
+      <h4>Response — epoch committed</h4>
+      <pre><code class="language-json">{
+  "type":        "epoch_committed",
+  "epoch":       5,
+  "entry_count": 2,
+  "state_hash":  "1a2b3c…"
+}</code><span class="lang-badge">json</span></pre>
+
+      <h4>Response — nothing to do</h4>
+      <pre><code class="language-json">{
+  "type":   "idle",
+  "reason": "no new entries"
+}</code><span class="lang-badge">json</span></pre>
+
+      <h4>Response — processor error</h4>
+      <pre><code class="language-json">{
+  "type":  "failed",
+  "error": "Unknown operation type: invalid_op"
+}</code><span class="lang-badge">json</span></pre>
+
+      <hr style="border-color:var(--border);margin:32px 0;" />
+
+      <!-- GET /sessions/:id/epochs -->
+      <h3 id="get-sessions-epochs">
+        <span class="badge badge-get">GET</span>
+        /sessions/:sessionId/epochs
+      </h3>
+      <p>List all epochs for a session in reverse chronological order (latest first).</p>
+
+      <h4>Response <code>200 OK</code></h4>
+      <pre><code class="language-json">[
+  {
+    "epoch":                5,
+    "status":               "committed",
+    "state_hash_before":    "0185…",
+    "state_hash_after":     "1a2b…",
+    "ordered_entry_hashes": ["a1b2…", "d4e5…"],
+    "ordered_entries_hash": "f6a7…",
+    "frontier_before":      { "t1a2…": 1 },
+    "frontier_after":       { "t1a2…": 3 },
+    "state_snapshot":       { "title": "My Contract", "counter": 5, "notes": ["…"] },
+    "created_at":           "2025-01-15T10:25:00Z"
+  }
+]</code><span class="lang-badge">json</span></pre>
+
+      <hr style="border-color:var(--border);margin:32px 0;" />
+
+      <!-- GET /sessions/:id/epochs/:epoch -->
+      <h3 id="get-sessions-epoch">
+        <span class="badge badge-get">GET</span>
+        /sessions/:sessionId/epochs/:epoch
+      </h3>
+      <p>Get the detail of a specific epoch by number.</p>
+
+      <h4>Response <code>200 OK</code></h4>
+      <p>Same shape as the array item above, plus an <code>entries</code> array with per-entry detail:</p>
+      <pre><code class="language-json">{
+  "epoch": 5,
+  "entries": [
+    {
+      "timeline_id":      "t1a2…",
+      "seq":              2,
+      "entry_hash":       "a1b2…",
+      "apply_index":      0,
+      "result_hash":      "1a2b…",
+      "operation_request": { "type": "set_title", "title": "My Contract" }
+    }
+  ]
+}</code><span class="lang-badge">json</span></pre>
+
+      <!-- ════════════════════ UTILITIES ════════════════════ -->
+      <h2>Utilities</h2>
+
+      <!-- GET /health -->
+      <h3 id="get-health">
+        <span class="badge badge-get">GET</span>
+        /health
+      </h3>
+      <p>Liveness check. Returns immediately with no database interaction.</p>
+
+      <h4>Response <code>200 OK</code></h4>
+      <pre><code class="language-json">{
+  "ok": true,
+  "ts": "2025-01-15T10:25:00.000Z"
+}</code><span class="lang-badge">json</span></pre>
+
+      <hr style="border-color:var(--border);margin:32px 0;" />
+
+      <!-- GET /diagnostics -->
+      <h3 id="get-diagnostics">
+        <span class="badge badge-get">GET</span>
+        /diagnostics
+      </h3>
+      <p>Dump all sessions and timelines with their current state. Useful for debugging.</p>
+
+      <h4>Response <code>200 OK</code></h4>
+      <pre><code class="language-json">{
+  "sessions": [
+    {
+      "id":               "s1…",
+      "name":             "alice-session",
+      "status":           "active",
+      "current_epoch":    4,
+      "applied_frontier": { "t1a2…": 3 },
+      "state_hash":       "0185…",
+      "last_error":       null,
+      "updated_at":       "2025-01-15T10:25:00Z",
+      "document_name":    "Blue Contract"
+    }
+  ],
+  "timelines": [
+    {
+      "id":          "t1a2…",
+      "name":        "alice-main",
+      "owner":       "alice",
+      "head_seq":    3,
+      "entry_count": 4
+    }
+  ]
+}</code><span class="lang-badge">json</span></pre>
+
+      <hr style="border-color:var(--border);margin:32px 0;" />
+
+      <!-- POST /seed -->
+      <h3 id="post-seed">
+        <span class="badge badge-post">POST</span>
+        /seed
+      </h3>
+      <p>
+        Populate the database with demo data: users (alice, bob, carol), a shared
+        document (<em>Blue Contract</em>), two timelines, two sessions, and
+        pre-baked timeline entries. Idempotent — safe to call multiple times.
+      </p>
+
+      <h4>Response <code>200 OK</code></h4>
+      <pre><code class="language-json">{
+  "ok":          true,
+  "document_id": "d9e1…",
+  "sessions":    ["s1…", "s2…"],
+  "timelines":   ["t1a2…", "t3b4…"]
+}</code><span class="lang-badge">json</span></pre>
+
+      <hr style="border-color:var(--border);margin:32px 0;" />
+
+      <!-- GET /demo -->
+      <h3 id="get-demo">
+        <span class="badge badge-get">GET</span>
+        /demo
+      </h3>
+      <p>
+        Returns a snapshot of the current database state alongside a human-readable
+        hint message and suggested next steps. Used by <code>/demo.html</code> to drive
+        the automated scenario.
+      </p>
+
+      <h4>Response <code>200 OK</code></h4>
+      <pre><code class="language-json">{
+  "hint":       "Seed the database to get started",
+  "users":      [],
+  "timelines":  [],
+  "documents":  [],
+  "sessions":   [],
+  "next_steps": ["POST /seed"]
+}</code><span class="lang-badge">json</span></pre>
+
+      <!-- ════════════════════ DATA TYPES ════════════════════ -->
+      <h2>Common Data Types</h2>
+
+      <h3>DocumentState</h3>
+      <p>The shape of every processed state snapshot:</p>
+      <pre><code class="language-typescript">interface DocumentState {
+  title:   string      // default ""
+  counter: number      // default 0
+  notes:   string[]    // default []
+}</code><span class="lang-badge">ts</span></pre>
+
+      <h3>Frontier</h3>
+      <p>
+        A map of <code>timeline_id → last applied seq</code>. Represents how far
+        each timeline has been consumed by a session.
+      </p>
+      <pre><code class="language-typescript">type Frontier = Record&lt;string, number&gt;
+// e.g. { "t1a2…": 3, "t3b4…": 6 }</code><span class="lang-badge">ts</span></pre>
+
+      <h3>OperationRequest</h3>
+      <pre><code class="language-typescript">type OperationRequest =
+  | { type: 'set_title';        title: string }
+  | { type: 'increment_counter'; amount?: number }
+  | { type: 'append_note';       note: string }</code><span class="lang-badge">ts</span></pre>
+
+      <h3>SessionStatus</h3>
+      <pre><code class="language-typescript">type SessionStatus = 'idle' | 'active' | 'failed'</code><span class="lang-badge">ts</span></pre>
+
+    </article>
+  </main>
+</div>
+
+</body>
+</html>
